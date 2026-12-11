@@ -1,9 +1,6 @@
-.gradle/
-build/
-app/build/
+node_modules/
+dist/
 .env
-local.properties
+.env.local
 *-debug.log
 config/*.conf
-*.keystore
-!debug.keystore.base64
