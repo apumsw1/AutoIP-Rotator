@@ -1,39 +1,32 @@
-# Ultra Multi VPN (AutoIP-Rotator) — React + Express Web Edition
+# ULTRA VPN
 
-Ultra Multi VPN is a React + TypeScript + Express web rewrite of the **AutoIP-Rotator** (`apumsw1/AutoIP-Rotator`) application, preserving its WireGuard & Tor node management, Cloudflare Worker API integration, Curve25519 key rotation, QR/`jsqr` configuration import, and live telemetry UI.
+**ULTRA VPN** is a native Kotlin & Jetpack Compose Android VPN application with three native tunnel engines, hardware-backed Android Keystore credential storage, strict connectivity verification, and a 3D animated red/green interface.
 
-## Features
+## Core Engines & Architecture
 
-- **Dual Persistence Modes**: Works immediately in **Local Device Mode** (`localStorage`) with zero login required, and optionally syncs server profiles, preferences, and audit logs across devices via **Google Sign-In + Firebase Firestore**.
-- **Tunnel Dashboard**:
-  - 1-tap **Auto Fastest** & quick country selector strip (`AUTO`, `SG`, `US`, `DE`, `NL`, `GB`, `JP`, `CA`, `FR`, `CH`, `SE`)
-  - Interactive power orb with strict tunnel verification (`/api/verify-tunnel`) before reporting `CONNECTED`
-  - Live `<canvas>` packet oscilloscope, session duration timer, and RX/TX counters
-  - Live IP & Geo trace (`ipwho.is` + Cloudflare `cdn-cgi/trace` + `ipify.org` fallback + real DNS resolution check)
-  - 1-click WireGuard `.conf` export for native desktop/mobile WireGuard clients
-- **Nodes & Auto Server Selection**:
-  - Built-in Open-Source Tor Exit catalog + custom WireGuard servers (`worker`, `qr`, `manual`)
-  - Protocol-aware probing (`/api/probe` TCP RTT for Tor directory anchors; DNS + UDP socket probe for WireGuard endpoints)
-  - Cooldown penalty tracking for failed nodes and preservation of manual selections
-  - Curve25519 keypair generation & rotation (`tweetnacl`)
-- **QR Scanner & `.conf` Importer**:
-  - Live webcam QR scanning and QR image file decoding (`jsqr`)
-  - WireGuard `.conf` upload/paste with strict `[Interface]` and `[Peer]` validation
-- **Settings & Cloudflare Worker Console**:
-  - Server-side SSRF-guarded Cloudflare Worker proxy (`/api/worker/*`)
-  - In-memory Bearer token handling (never stored in Firestore)
-  - Security & connection audit stream (`connected`, `disconnected`, `ip_verified`, `key_rotated`)
+- **Private Server — Native OpenVPN 3 (`io.github.tim06:openvpn:1.1.3`)**
+  - Automatically bundles `*.ovpn` profiles from `config/` at build time via Gradle's `syncConfigOvpnAssets` task (excluding plaintext credential files) plus user-imported `.ovpn` files.
+  - Multi-selection checkboxes, `SELECT ALL`, `CLEAR`, endpoint availability check, certificate expiry inspection, and sequential failover across selected nodes.
+  - Credentials are stored exclusively in **Android Keystore (`EncryptedSharedPreferences` AES-256-GCM)** via the `OpenVPN Keystore Credentials` dialog or importing `openbook id pass.txt`.
+- **Public Server — Native Tor + tun2socks (`info.guardianproject:tor-android` + `com.ooimi.library:tun2socks`)**
+  - Runs an isolated Tor daemon with `SocksPort` and `DNSPort`, a concurrent `LocalTorSocksBridge`, and `tun2socks` packet forwarding over `VpnService`.
+  - Requires Tor `PROGRESS=100`, `circuit-established=1`, live `tun2socks` process, and verified HTTPS exit connectivity before marking `CONNECTED`.
+- **Public Server — Native WireGuard (`com.wireguard.android:tunnel`)**
+  - Uses `GoBackend` kernel-grade WireGuard tunnels imported from `.conf` files, QR codes (`CameraX` + ML Kit), or a deployed Cloudflare Worker + Node Agent control plane.
+  - Verifies a real Noise peer handshake (`latestHandshakeEpochMillis > 0`), positive RX counters, DNS resolution, and HTTPS traffic before turning green.
+- **UI & Telemetry**
+  - Approved 3D red hacker theme (`#210509`–`#310910`) with a radial energy wave originating from the central 3D shield CONNECT button that transitions the full screen to 3D green (`#052113`) only once tunnel + internet verification succeed.
+  - Strictly three-column Data Usage Panel (`UPLOAD`, `DOWNLOAD`, `USED` persisted locally across sessions).
+  - 5-section Settings (`APP SETTINGS`, `BACKGROUND OPERATION`, `CONNECTION SETTINGS`, `DATA SETTINGS`, `SECURITY SETTINGS`).
 
-## Browser Runtime Boundary
+## Security Notice
 
-Because web browsers cannot open raw kernel TUN interfaces (`tun0`) or run native WireGuard/Tor daemons directly in-tab, Ultra Multi VPN performs live server-side DNS/UDP/TCP probing, public IP & DNS verification, Curve25519 key management, Cloudflare Worker provisioning, and 1-click `.conf` downloads for use in native WireGuard clients.
+Repository file `config/openbook id pass.txt` is **not** embedded into the Android APK or hardcoded in Kotlin sources. Because plaintext credentials committed to Git history should be treated as exposed, rotate those OpenVPN credentials on your provider or remove the file from Git history.
 
-## Scripts
+## Building & CI
 
 ```bash
-npm install
-npm run dev      # Starts Express + Vite dev server on http://0.0.0.0:3000
-npm run build    # Builds Vite frontend bundle into dist/
-npm start        # Runs Express production server on port 3000
-npm run lint     # Runs ESLint (TypeScript + firestore.rules security checks)
+./gradlew --no-daemon testDebugUnitTest clean assembleDebug
 ```
+
+Debug APKs are built to `app/build/outputs/apk/debug/app-debug.apk` locally and uploaded automatically as the `ultra-vpn-debug-apk` artifact via `.github/workflows/android-build.yml`.
