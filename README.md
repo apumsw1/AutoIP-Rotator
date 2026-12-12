@@ -1,32 +1,30 @@
-# ULTRA VPN
+# ULTRA VPN (React + Express)
 
-**ULTRA VPN** is a native Kotlin & Jetpack Compose Android VPN application with three native tunnel engines, hardware-backed Android Keystore credential storage, strict connectivity verification, and a 3D animated red/green interface.
+**ULTRA VPN** is a React 19, Vite, Tailwind CSS v4, and Express TypeScript application rewritten from the native Android VPN client, preserving the 3D red/green interface and core multi-protocol management logic.
 
-## Core Engines & Architecture
+## Features
 
-- **Private Server — Native OpenVPN 3 (`io.github.tim06:openvpn:1.1.3`)**
-  - Automatically bundles `*.ovpn` profiles from `config/` at build time via Gradle's `syncConfigOvpnAssets` task (excluding plaintext credential files) plus user-imported `.ovpn` files.
-  - Multi-selection checkboxes, `SELECT ALL`, `CLEAR`, endpoint availability check, certificate expiry inspection, and sequential failover across selected nodes.
-  - Credentials are stored exclusively in **Android Keystore (`EncryptedSharedPreferences` AES-256-GCM)** via the `OpenVPN Keystore Credentials` dialog or importing `openbook id pass.txt`.
-- **Public Server — Native Tor + tun2socks (`info.guardianproject:tor-android` + `com.ooimi.library:tun2socks`)**
-  - Runs an isolated Tor daemon with `SocksPort` and `DNSPort`, a concurrent `LocalTorSocksBridge`, and `tun2socks` packet forwarding over `VpnService`.
-  - Requires Tor `PROGRESS=100`, `circuit-established=1`, live `tun2socks` process, and verified HTTPS exit connectivity before marking `CONNECTED`.
-- **Public Server — Native WireGuard (`com.wireguard.android:tunnel`)**
-  - Uses `GoBackend` kernel-grade WireGuard tunnels imported from `.conf` files, QR codes (`CameraX` + ML Kit), or a deployed Cloudflare Worker + Node Agent control plane.
-  - Verifies a real Noise peer handshake (`latestHandshakeEpochMillis > 0`), positive RX counters, DNS resolution, and HTTPS traffic before turning green.
-- **UI & Telemetry**
-  - Approved 3D red hacker theme (`#210509`–`#310910`) with a radial energy wave originating from the central 3D shield CONNECT button that transitions the full screen to 3D green (`#052113`) only once tunnel + internet verification succeed.
-  - Strictly three-column Data Usage Panel (`UPLOAD`, `DOWNLOAD`, `USED` persisted locally across sessions).
-  - 5-section Settings (`APP SETTINGS`, `BACKGROUND OPERATION`, `CONNECTION SETTINGS`, `DATA SETTINGS`, `SECURITY SETTINGS`).
+- **3D Red / Green Animated UI**:
+  - Default 3D soft-red hacker interface transitioning via an expanding radial wave from the central 3D shield button to 3D emerald green once endpoint & connectivity verification succeeds.
+  - Three-column live Data Usage Panel (`UPLOAD`, `DOWNLOAD`, `USED` persisted in `localStorage`) and 5-tab navigation (`Logs`, `Info`, `Ultra VPN`, `About`, `More`).
+- **Private Server (OpenVPN `.ovpn` Failover)**:
+  - Express backend parses all `*.ovpn` profiles from `config/` (excluding plaintext credential files), checks embedded X.509 certificate validity, and supports uploading custom `.ovpn` profiles, multi-select failover lists, and live TCP reachability probing.
+  - WebCrypto AES-GCM credential vault stores OpenVPN credentials securely in the browser without exposing plaintext passwords.
+- **Public Server (Tor Anchors & WireGuard Tools)**:
+  - Probes Tor directory authority anchors (`GET /api/tor/anchors`) and WireGuard UDP DNS reachability (`POST /api/probe`).
+  - Includes WireGuard `.conf` import/validation, Node.js X25519 keypair generation (`POST /api/wireguard/keygen`), and Cloudflare Worker management API health/server sync (`POST /api/worker/health`, `POST /api/worker/servers`).
+- **Live IP & DNS Verification**:
+  - Real DNS resolution and public HTTPS egress IP checks via `GET /api/verify`.
 
-## Security Notice
-
-Repository file `config/openbook id pass.txt` is **not** embedded into the Android APK or hardcoded in Kotlin sources. Because plaintext credentials committed to Git history should be treated as exposed, rotate those OpenVPN credentials on your provider or remove the file from Git history.
-
-## Building & CI
+## Running Locally
 
 ```bash
-./gradlew --no-daemon testDebugUnitTest clean assembleDebug
+npm install
+npm run dev
 ```
 
-Debug APKs are built to `app/build/outputs/apk/debug/app-debug.apk` locally and uploaded automatically as the `ultra-vpn-debug-apk` artifact via `.github/workflows/android-build.yml`.
+The Express + Vite server listens on `0.0.0.0:3000`.
+
+## Known Web Sandbox Limitations
+
+Browsers and containerized Node.js environments cannot open raw OS kernel TUN/TAP interfaces or system-wide `VpnService` routes. Endpoint probing, DNS/IP verification, X25519 key generation, and `.ovpn` inspection run live on the Express server, while device-wide packet tunneling requires a native OS VPN client.

@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: 'Outfit', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    background-color: #170306;
+    color: #ffecef;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3D Metallic Panel Surface */
+.ultra-panel-red {
+  background: linear-gradient(180deg, rgba(62, 14, 23, 0.94) 0%, rgba(35, 6, 11, 0.96) 100%);
+  border: 1px solid rgba(255, 77, 106, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 107, 129, 0.35),
+    0 14px 32px rgba(10, 1, 3, 0.65),
+    0 0 20px rgba(255, 46, 77, 0.14);
+}
+
+.ultra-panel-green {
+  background: linear-gradient(180deg, rgba(14, 61, 37, 0.94) 0%, rgba(6, 33, 19, 0.96) 100%);
+  border: 1px solid rgba(51, 255, 158, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(105, 255, 184, 0.38),
+    0 14px 32px rgba(1, 10, 5, 0.65),
+    0 0 24px rgba(0, 255, 136, 0.16);
+}
+
+/* Subtle perspective cyber grid */
+.cyber-grid-red {
+  background-image:
+    linear-gradient(to right, rgba(255, 77, 106, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 77, 106, 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.cyber-grid-green {
+  background-image:
+    linear-gradient(to right, rgba(51, 255, 158, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(51, 255, 158, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+@keyframes spinCW {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spinCCW {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes radialWaveExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0.08);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(3.8);
+    opacity: 0;
+  }
+}
+
+.animate-ring-cw {
+  animation: spinCW 7s linear infinite;
+}
+
+.animate-ring-cw-fast {
+  animation: spinCW 1.8s linear infinite;
+}
+
+.animate-ring-ccw {
+  animation: spinCCW 9.5s linear infinite;
+}
+
+.animate-ring-ccw-fast {
+  animation: spinCCW 2.2s linear infinite;
+}
+
+.animate-radial-wave {
+  animation: radialWaveExpand 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ring-cw,
+  .animate-ring-cw-fast,
+  .animate-ring-ccw,
+  .animate-ring-ccw-fast,
+  .animate-radial-wave {
+    animation: none !important;
+  }
+}

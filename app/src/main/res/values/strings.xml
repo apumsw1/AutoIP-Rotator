@@ -1,9 +1,0 @@
-<resources>
-    <string name="app_name">ULTRA VPN</string>
-    <string name="app_tagline">MULTI-PROTOCOL NATIVE TUNNEL ENGINE</string>
-    <string name="action_connect">CONNECT</string>
-    <string name="action_connecting">CONNECTING</string>
-    <string name="action_disconnect">DISCONNECT</string>
-    <string name="action_disconnecting">DISCONNECTING</string>
-    <string name="action_connection_failed">CONNECTION FAILED</string>
-</resources>
