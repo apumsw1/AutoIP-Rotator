@@ -120,13 +120,12 @@ function probeTcp(host, port, timeoutMs = 2000) {
 
 async function probeAllOvpnProfiles() {
   const profiles = listOvpnProfiles();
-  const results = await Promise.all(
+  return Promise.all(
     profiles.map(async (p) => {
       const probe = await probeTcp(p.remoteHost, p.remotePort, 2000);
       return { ...p, ...probe };
     })
   );
-  return results;
 }
 
 async function probeTorAnchors() {
@@ -198,7 +197,7 @@ async function checkLiveConnectivity() {
       };
     }
   } catch {
-    // Sandbox egress offline or blocked
+    // Offline sandbox fallback
   }
 
   return {
@@ -224,7 +223,7 @@ function renderHtml(initialProfiles) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ULTRA VPN — 3D Native Control Deck</title>
+  <title>ULTRA VPN</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -288,14 +287,13 @@ function renderHtml(initialProfiles) {
       max-width: 470px;
       margin: 0 auto;
       min-height: 100vh;
-      padding: 16px 14px 96px;
+      padding: 14px 14px 96px;
       display: flex;
       flex-direction: column;
       gap: 12px;
       perspective: 1200px;
     }
 
-    /* True 3D Extruded Panel with Perspective Tilt */
     .panel-3d {
       position: relative;
       background: linear-gradient(180deg, var(--panel-top) 0%, var(--panel-bot) 100%);
@@ -304,9 +302,9 @@ function renderHtml(initialProfiles) {
       border-radius: 16px;
       padding: 13px 14px;
       transform-style: preserve-3d;
-      transition: transform 0.18s ease-out, box-shadow 0.25s ease, border-color 0.25s ease;
+      transition: transform 0.16s ease-out, box-shadow 0.22s ease, border-color 0.22s ease;
       box-shadow:
-        0 6px 0 var(--slab),
+        0 5px 0 var(--slab),
         0 14px 28px rgba(0, 0, 0, 0.68),
         0 0 22px rgba(255, 30, 66, 0.16),
         inset 0 1px 0 rgba(255, 210, 220, 0.26);
@@ -316,25 +314,18 @@ function renderHtml(initialProfiles) {
       border-color: var(--border-hi);
       background: linear-gradient(180deg, #651124 0%, #24040b 100%);
       box-shadow:
-        0 6px 0 #3f0713,
+        0 5px 0 #3f0713,
         0 16px 34px rgba(255, 30, 66, 0.34),
         0 0 26px rgba(255, 105, 130, 0.28),
         inset 0 1.5px 0 rgba(255, 224, 232, 0.42);
     }
 
-    .panel-3d.interactive {
-      cursor: pointer;
-    }
-
+    .panel-3d.interactive { cursor: pointer; }
     .panel-3d.interactive:active {
       transform: translateY(4px) scale(0.985) !important;
-      box-shadow:
-        0 2px 0 var(--slab),
-        0 6px 14px rgba(0, 0, 0, 0.6),
-        inset 0 1px 0 rgba(255, 210, 220, 0.2);
+      box-shadow: 0 1px 0 var(--slab), 0 6px 14px rgba(0, 0, 0, 0.6);
     }
 
-    /* Header */
     .top-bar {
       display: flex;
       justify-content: space-between;
@@ -345,7 +336,7 @@ function renderHtml(initialProfiles) {
     .brand {
       font-size: 24px;
       font-weight: 800;
-      letter-spacing: 2.2px;
+      letter-spacing: 2px;
       text-shadow: 0 2px 14px rgba(255, 30, 66, 0.55);
       line-height: 1.1;
     }
@@ -363,12 +354,12 @@ function renderHtml(initialProfiles) {
       padding: 0;
       display: grid;
       place-items: center;
-      border-radius: 13px;
+      border-radius: 12px;
       color: var(--accent-glow);
       font-size: 18px;
+      flex-shrink: 0;
     }
 
-    /* 2-Type Selector: PUBLIC SERVICE | PRIVATE SERVER */
     .two-type-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -379,20 +370,20 @@ function renderHtml(initialProfiles) {
       display: flex;
       align-items: center;
       gap: 9px;
-      padding: 11px 11px;
+      padding: 11px;
       text-align: left;
       color: var(--text);
     }
 
     .type-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
       display: grid;
       place-items: center;
       background: rgba(255, 30, 66, 0.16);
       border: 1px solid rgba(255, 138, 160, 0.35);
-      font-size: 15px;
+      font-size: 14px;
       flex-shrink: 0;
     }
 
@@ -410,9 +401,7 @@ function renderHtml(initialProfiles) {
       margin-top: 2px;
     }
 
-    .type-btn.active-glow .type-sub {
-      color: var(--accent-glow);
-    }
+    .type-btn.active-glow .type-sub { color: var(--accent-glow); }
 
     .submode-strip {
       display: flex;
@@ -425,14 +414,13 @@ function renderHtml(initialProfiles) {
       flex: 1;
       background: rgba(12, 1, 4, 0.72);
       border: 1px solid rgba(255, 105, 130, 0.25);
-      border-radius: 9px;
+      border-radius: 8px;
       color: var(--muted);
       font-family: var(--font-mono);
       font-size: 10px;
       font-weight: 700;
-      padding: 7px 6px;
+      padding: 6px;
       cursor: pointer;
-      transition: all 0.2s ease;
     }
 
     .seg-btn.active {
@@ -442,24 +430,23 @@ function renderHtml(initialProfiles) {
       box-shadow: 0 0 12px rgba(255, 30, 66, 0.35);
     }
 
-    /* True 3D Gyroscope Orbital Stage + Glossy Crimson Dome Button */
+    /* 3D Gyroscope Orbital Stage + Glossy Crimson Dome */
     .stage-3d {
       position: relative;
-      height: 248px;
+      height: 236px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       transform-style: preserve-3d;
       perspective: 900px;
-      margin: 2px 0;
     }
 
     .ground-shadow {
       position: absolute;
-      bottom: 18px;
-      width: 175px;
-      height: 30px;
+      bottom: 14px;
+      width: 170px;
+      height: 28px;
       border-radius: 50%;
       background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.85) 0%, rgba(255, 20, 60, 0.18) 55%, transparent 75%);
       transform: rotateX(70deg) translateZ(-40px);
@@ -474,69 +461,58 @@ function renderHtml(initialProfiles) {
     }
 
     .gyro-outer {
-      width: 214px;
-      height: 214px;
+      width: 210px;
+      height: 210px;
       border: 3px dashed rgba(255, 86, 117, 0.62);
       box-shadow: 0 0 24px rgba(255, 30, 66, 0.28);
       animation: spinZ 12s linear infinite;
     }
 
     .gyro-tilt-1 {
-      width: 224px;
-      height: 224px;
+      width: 220px;
+      height: 220px;
       border: 2px solid rgba(255, 150, 170, 0.45);
       transform: rotateX(68deg) rotateY(16deg);
       animation: orbitTiltA 7s linear infinite;
     }
 
     .gyro-tilt-2 {
-      width: 196px;
-      height: 196px;
+      width: 192px;
+      height: 192px;
       border: 2px solid rgba(255, 50, 88, 0.55);
       transform: rotateX(-64deg) rotateY(28deg);
       animation: orbitTiltB 9s linear infinite;
     }
 
-    .stage-3d.is-busy .gyro-outer { animation-duration: 2.2s; border-color: #ff99ab; }
+    .stage-3d.is-busy .gyro-outer { animation-duration: 2s; border-color: #ff99ab; }
     .stage-3d.is-verified .gyro-outer { border-color: #ff7e95; box-shadow: 0 0 38px rgba(255, 30, 66, 0.65); }
 
-    @keyframes spinZ {
-      from { transform: rotateZ(0deg); }
-      to { transform: rotateZ(360deg); }
-    }
-
-    @keyframes orbitTiltA {
-      from { transform: rotateX(68deg) rotateY(16deg) rotateZ(0deg); }
-      to { transform: rotateX(68deg) rotateY(16deg) rotateZ(360deg); }
-    }
-
-    @keyframes orbitTiltB {
-      from { transform: rotateX(-64deg) rotateY(28deg) rotateZ(360deg); }
-      to { transform: rotateX(-64deg) rotateY(28deg) rotateZ(0deg); }
-    }
+    @keyframes spinZ { from { transform: rotateZ(0deg); } to { transform: rotateZ(360deg); } }
+    @keyframes orbitTiltA { from { transform: rotateX(68deg) rotateY(16deg) rotateZ(0deg); } to { transform: rotateX(68deg) rotateY(16deg) rotateZ(360deg); } }
+    @keyframes orbitTiltB { from { transform: rotateX(-64deg) rotateY(28deg) rotateZ(360deg); } to { transform: rotateX(-64deg) rotateY(28deg) rotateZ(0deg); } }
 
     .dome-pedestal {
       position: absolute;
-      width: 162px;
-      height: 162px;
+      width: 156px;
+      height: 156px;
       border-radius: 50%;
       background: linear-gradient(180deg, #560b1a 0%, #170206 100%);
-      transform: translateY(9px) translateZ(-12px);
+      transform: translateY(8px) translateZ(-12px);
       box-shadow: 0 18px 34px rgba(0, 0, 0, 0.85);
       border: 1.5px solid #2b040c;
     }
 
     .connect-dome {
       position: relative;
-      width: 158px;
-      height: 158px;
+      width: 152px;
+      height: 152px;
       border-radius: 50%;
       border: 3px solid var(--border-hi);
       background:
         radial-gradient(circle at 36% 24%, rgba(255, 224, 232, 0.42) 0%, transparent 38%),
         radial-gradient(circle at 42% 35%, #8d132b 0%, #4d0917 48%, #210308 82%, #0e0103 100%);
       box-shadow:
-        0 10px 0 #34050e,
+        0 9px 0 #34050e,
         0 20px 42px rgba(255, 24, 62, 0.46),
         inset 0 -10px 20px rgba(0, 0, 0, 0.7),
         inset 0 4px 10px rgba(255, 195, 208, 0.35);
@@ -556,39 +532,29 @@ function renderHtml(initialProfiles) {
         radial-gradient(circle at 36% 24%, rgba(255, 245, 248, 0.55) 0%, transparent 40%),
         radial-gradient(circle at 42% 35%, #ff637f 0%, #d40f32 52%, #680416 88%, #2b0108 100%);
       box-shadow:
-        0 10px 0 #590414,
+        0 9px 0 #590414,
         0 0 54px rgba(255, 36, 74, 0.78),
         inset 0 -10px 20px rgba(0, 0, 0, 0.5),
         inset 0 4px 12px rgba(255, 255, 255, 0.45);
     }
 
     .connect-dome:active {
-      transform: translateY(7px) translateZ(6px) scale(0.96);
-      box-shadow:
-        0 3px 0 #34050e,
-        0 8px 18px rgba(255, 24, 62, 0.35),
-        inset 0 4px 14px rgba(0, 0, 0, 0.65);
+      transform: translateY(6px) translateZ(6px) scale(0.95);
+      box-shadow: 0 3px 0 #34050e, 0 8px 18px rgba(255, 24, 62, 0.35);
     }
 
-    .dome-shield {
-      font-size: 28px;
-      filter: drop-shadow(0 2px 8px rgba(255, 90, 120, 0.7));
+    .dome-shield { font-size: 28px; filter: drop-shadow(0 2px 8px rgba(255, 90, 120, 0.7)); }
+    .dome-label { font-size: 14.5px; font-weight: 800; letter-spacing: 0.9px; }
+    .dome-sub { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.8px; color: #ffd3dc; }
+
+    .status-detail {
+      font-size: 12px;
+      text-align: center;
+      color: var(--muted);
+      padding: 0 10px;
     }
 
-    .dome-label {
-      font-size: 14.5px;
-      font-weight: 800;
-      letter-spacing: 1px;
-    }
-
-    .dome-sub {
-      font-family: var(--font-mono);
-      font-size: 8.5px;
-      letter-spacing: 0.7px;
-      color: #ffd3dc;
-    }
-
-    /* Telemetry 4-Column Bar */
+    /* Telemetry 4-Column Bar matching Android DURATION | UPLOAD | DOWNLOAD | USED */
     .telemetry-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -596,48 +562,14 @@ function renderHtml(initialProfiles) {
       text-align: center;
     }
 
-    .metric-cell {
-      border-right: 1px solid rgba(255, 105, 130, 0.24);
-      padding: 2px 4px;
-    }
-
+    .metric-cell { border-right: 1px solid rgba(255, 105, 130, 0.24); padding: 2px 4px; }
     .metric-cell:last-child { border-right: none; }
+    .metric-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--text); }
+    .metric-lbl { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.7px; color: var(--accent-glow); margin-top: 3px; }
 
-    .metric-val {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .metric-lbl {
-      font-family: var(--font-mono);
-      font-size: 8.5px;
-      letter-spacing: 0.7px;
-      color: var(--accent-glow);
-      margin-top: 3px;
-    }
-
-    /* Key-Value & List Rows */
-    .card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      gap: 8px;
-    }
-
-    .card-title {
-      font-size: 12.5px;
-      font-weight: 800;
-      letter-spacing: 0.8px;
-    }
-
-    .mono-small {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--accent-glow);
-    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+    .card-title { font-size: 13px; font-weight: 800; letter-spacing: 0.8px; }
+    .mono-small { font-family: var(--font-mono); font-size: 10px; color: var(--accent-glow); }
 
     .ip-row {
       display: flex;
@@ -668,7 +600,6 @@ function renderHtml(initialProfiles) {
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 3px 0 #5b0414, 0 6px 14px rgba(255, 30, 66, 0.3);
-      transition: transform 0.1s ease;
     }
 
     .btn-3d:active { transform: translateY(2px); box-shadow: 0 1px 0 #5b0414; }
@@ -686,8 +617,13 @@ function renderHtml(initialProfiles) {
       cursor: pointer;
     }
 
-    /* Server Rows */
-    .search-box {
+    .btn-ghost.active {
+      background: rgba(255, 30, 66, 0.28);
+      border-color: var(--border-hi);
+      color: #fff;
+    }
+
+    .search-box, .input-box {
       width: 100%;
       background: rgba(10, 1, 3, 0.85);
       border: 1.5px solid rgba(255, 105, 130, 0.35);
@@ -699,30 +635,17 @@ function renderHtml(initialProfiles) {
       outline: none;
     }
 
-    .search-box:focus { border-color: var(--border-hi); }
+    .search-box:focus, .input-box:focus { border-color: var(--border-hi); }
 
-    .server-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    .filter-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
     }
 
-    .server-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 11px;
-    }
-
-    .server-left {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-      flex: 1;
-    }
-
+    .server-list { display: flex; flex-direction: column; gap: 8px; }
+    .server-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 11px; }
+    .server-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
     .flag { font-size: 20px; flex-shrink: 0; }
     .srv-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .srv-meta { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -730,32 +653,24 @@ function renderHtml(initialProfiles) {
     .srv-rtt.ok { color: var(--accent-glow); }
     .srv-rtt.off { color: var(--muted); }
 
-    .rot-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
+    .rot-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .rot-chip {
       background: rgba(12, 1, 4, 0.8);
       border: 1px solid rgba(255, 105, 130, 0.28);
-      border-radius: 8px;
-      padding: 5px 9px;
+      border-radius: 9px;
+      padding: 6px 11px;
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-size: 10.5px;
       color: var(--muted);
       cursor: pointer;
     }
-
     .rot-chip.active {
-      background: rgba(255, 30, 66, 0.34);
+      background: rgba(255, 30, 66, 0.30);
       border-color: var(--border-hi);
       color: #fff;
       font-weight: 700;
     }
 
-    /* Toggle Switch */
     .setting-row {
       display: flex;
       justify-content: space-between;
@@ -764,7 +679,6 @@ function renderHtml(initialProfiles) {
       padding: 8px 0;
       border-bottom: 1px solid rgba(255, 105, 130, 0.14);
     }
-
     .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
     .setting-title { font-size: 12.5px; font-weight: 700; }
     .setting-sub { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); margin-top: 2px; }
@@ -780,13 +694,11 @@ function renderHtml(initialProfiles) {
       flex-shrink: 0;
       transition: background 0.2s ease;
     }
-
     .switch.on {
       background: var(--accent);
       border-color: var(--border-hi);
       box-shadow: 0 0 12px rgba(255, 30, 66, 0.5);
     }
-
     .switch::after {
       content: '';
       position: absolute;
@@ -798,13 +710,23 @@ function renderHtml(initialProfiles) {
       background: #fff;
       transition: transform 0.2s ease;
     }
-
     .switch.on::after { transform: translateX(20px); }
 
-    /* Bottom 3D Navigation Dock */
+    .log-row {
+      display: flex;
+      gap: 8px;
+      background: rgba(11, 1, 4, 0.78);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      margin-top: 6px;
+    }
+
+    /* 5-Tab 3D Bottom Nav Matching Android APK: Logs | Info | Dashboard | Servers | More */
     .bottom-dock {
       position: fixed;
-      bottom: 10px;
+      bottom: 8px;
       left: 50%;
       transform: translateX(-50%);
       width: calc(100% - 24px);
@@ -812,53 +734,50 @@ function renderHtml(initialProfiles) {
       z-index: 20;
       padding: 6px;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
     }
 
     .nav-item {
       background: transparent;
       border: 1px solid transparent;
       border-radius: 12px;
-      padding: 7px 4px;
+      padding: 6px 2px;
       color: var(--muted);
       font-family: var(--font-sans);
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 700;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 2px;
       cursor: pointer;
-      transition: all 0.2s ease;
     }
 
     .nav-item.active {
       background: rgba(255, 30, 66, 0.24);
-      border-color: rgba(255, 138, 160, 0.72);
+      border-color: rgba(255, 138, 160, 0.82);
       color: var(--text);
-      box-shadow: inset 0 1px 0 rgba(255, 220, 228, 0.25);
     }
 
-    .nav-icon { font-size: 16px; }
+    .nav-icon { font-size: 15px; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body data-theme="crimson">
   <canvas id="scene3d"></canvas>
 
-  <main class="app-shell" id="appShell">
-    <!-- HEADER -->
-    <header class="top-bar">
-      <div>
-        <div class="brand">ULTRA VPN</div>
-        <div class="status-line" id="headerStatus">READY • REAL 3D NATIVE DECK</div>
-      </div>
-      <button class="panel-3d interactive icon-btn-3d" id="openSettingsQuick" title="Settings" type="button">⚙</button>
-    </header>
-
-    <!-- DASHBOARD VIEW -->
+  <main class="app-shell">
+    <!-- DASHBOARD TAB -->
     <section id="viewDashboard" style="display:flex;flex-direction:column;gap:12px;">
+      <header class="top-bar">
+        <div>
+          <div class="brand">ULTRA VPN</div>
+          <div class="status-line" id="headerStatus">DISCONNECTED • Tor Onion</div>
+        </div>
+        <button class="panel-3d interactive icon-btn-3d" id="openSettingsQuick" title="Settings" type="button">⚙</button>
+      </header>
+
       <!-- 2-TYPE OPTION: PUBLIC SERVICE | PRIVATE SERVER -->
       <div class="two-type-grid">
         <button class="panel-3d interactive type-btn active-glow" id="btnTypePublic" type="button">
@@ -877,18 +796,18 @@ function renderHtml(initialProfiles) {
         </button>
       </div>
 
-      <!-- ACTIVE TYPE SUB-OPTION STRIP -->
+      <!-- ACTIVE TYPE SUB-STRIP -->
       <div class="panel-3d submode-strip" id="publicSubStrip">
-        <button class="seg-btn active" data-pubmode="TOR" type="button">TOR ONION</button>
+        <button class="seg-btn active" data-pubmode="TOR" type="button">TOR</button>
         <button class="seg-btn" data-pubmode="WIREGUARD" type="button">WIREGUARD</button>
         <button class="seg-btn" data-pubmode="FASTEST" type="button">FASTEST</button>
       </div>
       <div class="panel-3d submode-strip interactive hidden" id="privateSubStrip">
-        <span class="mono-small" id="privateStripLabel" style="flex:1;color:var(--text);">PRIVATE .OVPN POOL: 10 SELECTED</span>
+        <span class="mono-small" id="privateStripLabel" style="flex:1;color:var(--text);">PRIVATE .OVPN POOL: 10 ACTIVE OF 10</span>
         <span class="mono-small" style="font-weight:700;">PICK .OVPN →</span>
       </div>
 
-      <!-- 3D CONNECT DOME + GYROSCOPE ORBITAL RINGS -->
+      <!-- 3D CONNECT DOME -->
       <div class="stage-3d" id="stage3d">
         <div class="ground-shadow"></div>
         <div class="gyro-ring gyro-outer"></div>
@@ -898,28 +817,29 @@ function renderHtml(initialProfiles) {
         <button class="connect-dome" id="connectDome" type="button">
           <span class="dome-shield">🛡</span>
           <span class="dome-label" id="domeLabel">CONNECT</span>
-          <span class="dome-sub" id="domeSub">PROBE &amp; VERIFY</span>
+          <span class="dome-sub" id="domeSub">TAP TO CONNECT</span>
         </button>
       </div>
+      <div class="status-detail" id="statusDetailText">Select Public Service or Private Server and tap Connect.</div>
 
-      <!-- 4-COLUMN TELEMETRY BAR -->
+      <!-- 4-COLUMN TELEMETRY BAR: DURATION | UPLOAD | DOWNLOAD | USED -->
       <div class="panel-3d">
         <div class="telemetry-grid">
           <div class="metric-cell">
             <div class="metric-val" id="mDuration">00:00:00</div>
-            <div class="metric-lbl">UPTIME</div>
+            <div class="metric-lbl">DURATION</div>
           </div>
           <div class="metric-cell">
-            <div class="metric-val" id="mLatency">—</div>
-            <div class="metric-lbl">RTT MS</div>
+            <div class="metric-val" id="mUpload">0 B/s</div>
+            <div class="metric-lbl">UPLOAD</div>
           </div>
           <div class="metric-cell">
-            <div class="metric-val" id="mMode">TOR</div>
-            <div class="metric-lbl">ENGINE</div>
+            <div class="metric-val" id="mDownload">0 B/s</div>
+            <div class="metric-lbl">DOWNLOAD</div>
           </div>
           <div class="metric-cell">
-            <div class="metric-val" id="mPoolCount">9 EXITS</div>
-            <div class="metric-lbl">NODES</div>
+            <div class="metric-val" id="mUsed">0 MB</div>
+            <div class="metric-lbl">USED</div>
           </div>
         </div>
       </div>
@@ -930,9 +850,9 @@ function renderHtml(initialProfiles) {
           <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
             <span class="flag" id="selFlag">⚡</span>
             <div style="min-width:0;">
-              <div class="mono-small" id="selTypeBadge">PUBLIC SERVICE • TOR ONION</div>
+              <div class="mono-small">SELECTED SERVER &amp; LOCATION</div>
               <div class="srv-name" id="selName">Tor Auto Circuit</div>
-              <div class="srv-meta" id="selLoc">Global Auto • Multi-Hop Onion</div>
+              <div class="srv-meta" id="selLoc">Multi-Hop Onion, Global Auto</div>
             </div>
           </div>
           <span class="mono-small" style="font-weight:700;">CHANGE ⇄</span>
@@ -943,168 +863,223 @@ function renderHtml(initialProfiles) {
       <div class="panel-3d">
         <div class="card-head">
           <span class="card-title">PUBLIC IP VERIFICATION</span>
-          <button class="btn-3d" id="btnCheckIp" type="button">CHECK IP</button>
+          <button class="btn-ghost" id="btnCheckIp" type="button">↻ CHECK IP</button>
         </div>
         <div class="ip-row hi"><span class="k">Current Public IP</span><span class="v" id="ipCurrent">Tap CHECK IP</span></div>
-        <div class="ip-row"><span class="k">Original IP (Baseline)</span><span class="v" id="ipOriginal">Pending</span></div>
-        <div class="ip-row"><span class="k">DNS Resolver Check</span><span class="v" id="ipDns">—</span></div>
+        <div class="ip-row"><span class="k">Original IP (Before VPN)</span><span class="v" id="ipOriginal">Pending check</span></div>
+        <div class="ip-row"><span class="k">New VPN IP (After VPN)</span><span class="v" id="ipNewVpn">Connect to assign</span></div>
       </div>
 
-      <!-- IP ROTATION STATUS -->
+      <!-- IP ROTATION STATUS (with Auto switch + 5s..Unlimited chips) -->
       <div class="panel-3d">
         <div class="card-head">
-          <div>
-            <div class="card-title">IP ROTATION ENGINE</div>
-            <div class="mono-small" id="rotStatusLine">Auto OFF • Interval 30s</div>
+          <div style="min-width:0;flex:1;">
+            <div class="card-title">IP ROTATION STATUS</div>
+            <div class="mono-small" id="rotStatusLine">Auto OFF • Interval Unlimited</div>
           </div>
-          <button class="btn-3d" id="btnRotatePreview" type="button">NEXT NODE</button>
+          <button class="btn-3d" id="btnRotatePreview" type="button">ROTATE NOW</button>
+        </div>
+        <div class="setting-row" style="border-bottom:none;padding:2px 0;">
+          <div>
+            <div class="setting-title">Auto IP Rotation</div>
+            <div class="setting-sub" id="rotSubHint">Unlimited selected — holds IP until manual rotation</div>
+          </div>
+          <div class="switch" id="dashAutoRotSwitch"></div>
         </div>
         <div class="rot-chips" id="rotIntervalChips"></div>
       </div>
     </section>
 
-    <!-- SERVERS VIEW -->
+    <!-- LOGS TAB -->
+    <section id="viewLogs" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="card-head">
+        <div class="card-title" style="font-size:18px;">TUNNEL ENGINE LOGS</div>
+        <button class="btn-ghost" id="btnClearLogs" type="button">CLEAR</button>
+      </div>
+      <div class="panel-3d" id="logsListContainer">
+        <div class="srv-meta">No logs recorded yet.</div>
+      </div>
+    </section>
+
+    <!-- INFO TAB -->
+    <section id="viewInfo" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="card-title" style="font-size:18px;">TUNNEL DIAGNOSTICS &amp; IP INFO</div>
+      <div class="panel-3d">
+        <div class="ip-row hi"><span class="k">Tunnel State</span><span class="v" id="infoState">DISCONNECTED</span></div>
+        <div class="ip-row"><span class="k">Active Engine</span><span class="v" id="infoEngine">Tor Onion</span></div>
+        <div class="ip-row"><span class="k">Preferred Protocol</span><span class="v" id="infoPrefProto">Auto</span></div>
+        <div class="ip-row"><span class="k">Kill Switch</span><span class="v" id="infoKillSwitch">Strict (setBlocking)</span></div>
+        <div class="ip-row"><span class="k">IPv6 Handling</span><span class="v" id="infoIpv6">Block IPv6 Leaks</span></div>
+        <div class="ip-row"><span class="k">Custom DNS</span><span class="v" id="infoDns">1.1.1.1</span></div>
+      </div>
+      <div class="panel-3d">
+        <div class="card-head">
+          <span class="card-title">LIVE IP &amp; DNS VERIFICATION</span>
+          <button class="btn-3d" id="btnInfoVerify" type="button">Verify</button>
+        </div>
+        <div id="infoVerifyBody">
+          <div class="srv-meta" style="white-space:normal;">Tap Verify to query real DNS resolution and HTTPS public IP telemetry.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERVERS TAB -->
     <section id="viewServers" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
       <div class="card-head">
         <div>
-          <div class="card-title" style="font-size:17px;">SERVER SELECTION</div>
-          <div class="mono-small" id="serversSubtitle">Live TCP + Tor Authority Probe</div>
+          <div class="card-title" style="font-size:18px;">SERVER SELECTION</div>
+          <div class="mono-small" id="serversSummary">Tor Auto Circuit (Global Auto)</div>
         </div>
-        <button class="btn-3d" id="btnProbeAll" type="button">PROBE REAL MS</button>
+        <button class="btn-3d" id="btnProbeAll" type="button">REFRESH</button>
       </div>
 
       <input type="search" class="search-box" id="serverSearch" placeholder="Search country, city, endpoint, or .ovpn..." />
 
-      <div class="two-type-grid">
-        <button class="panel-3d interactive type-btn active-glow" id="srvTabPublic" type="button">
-          <div class="type-icon">🌐</div>
-          <div>
-            <div class="type-title">PUBLIC SERVICE</div>
-            <div class="type-sub">Tor + WireGuard</div>
-          </div>
-        </button>
-        <button class="panel-3d interactive type-btn" id="srvTabPrivate" type="button">
-          <div class="type-icon">🔒</div>
-          <div>
-            <div class="type-title">PRIVATE SERVER</div>
-            <div class="type-sub">.ovpn Failover Pool</div>
-          </div>
-        </button>
+      <div class="filter-row">
+        <button class="btn-ghost active" data-sfilter="ALL" type="button">All</button>
+        <button class="btn-ghost" data-sfilter="TOR" type="button">Tor</button>
+        <button class="btn-ghost" data-sfilter="WIREGUARD" type="button">WireGuard</button>
+        <button class="btn-ghost" data-sfilter="OPENVPN" type="button">.ovpn</button>
       </div>
 
-      <div id="srvPublicPane" class="server-list"></div>
-      <div id="srvPrivatePane" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="panel-3d" style="display:flex;gap:8px;">
-          <button class="btn-ghost" id="btnSelAllOvpn" style="flex:1;" type="button">SELECT ALL</button>
-          <button class="btn-ghost" id="btnClrOvpn" style="flex:1;" type="button">CLEAR</button>
-        </div>
-        <div id="srvPrivateList" class="server-list"></div>
-      </div>
+      <div id="serversListPane" class="server-list"></div>
     </section>
 
-    <!-- INFO VIEW -->
-    <section id="viewInfo" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+    <!-- MORE TAB -->
+    <section id="viewMore" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="card-title" style="font-size:18px;">WIREGUARD TOOLS &amp; WORKER API</div>
       <div class="panel-3d">
-        <div class="card-title">NATIVE ENGINE ARCHITECTURE</div>
-        <div class="ip-row hi"><span class="k">App Brand</span><span class="v">ULTRA VPN (Kotlin + Compose)</span></div>
-        <div class="ip-row"><span class="k">Public Service Engine</span><span class="v">Tor (tun2socks) + WireGuard Go</span></div>
-        <div class="ip-row"><span class="k">Private Server Engine</span><span class="v">OpenVPN 3 (VpnService TUN)</span></div>
-        <div class="ip-row"><span class="k">IPv6 Leak Protection</span><span class="v">::/0 TUN Blackhole Route</span></div>
-        <div class="ip-row"><span class="k">Credential Storage</span><span class="v">Android Keystore AES-256-GCM</span></div>
-        <div class="ip-row"><span class="k">APK Artifact</span><span class="v">AutoIP-Rotator-Debug-APK</span></div>
+        <div class="card-title" style="margin-bottom:6px;">ADD WIREGUARD SERVER</div>
+        <div class="srv-meta" style="white-space:normal;">Import real WireGuard .conf files, scan WireGuard QR codes, or sync Cloudflare Worker nodes in the native Android APK.</div>
       </div>
-
       <div class="panel-3d">
-        <div class="card-head">
-          <span class="card-title">TOR DIRECTORY REACHABILITY</span>
-          <button class="btn-3d" id="btnProbeTorInfo" type="button">TEST TOR</button>
-        </div>
-        <div id="torAnchorRows">
-          <div class="srv-meta" style="margin-top:4px;">Tap TEST TOR to measure live TCP RTT to official Tor directory anchors.</div>
+        <div class="card-title" style="margin-bottom:6px;color:var(--accent-glow);">ULTRA VPN v3.0.0</div>
+        <div class="srv-meta" style="white-space:normal;line-height:1.5;">
+          • OpenVPN 3 Native Engine (Private .ovpn failover)<br />
+          • WireGuard GoBackend Kernel-Grade UDP Tunnel<br />
+          • Tor Onion Network + Local tun2socks Bridge<br />
+          • Android Keystore AES-256-GCM Credentials
         </div>
       </div>
     </section>
 
-    <!-- SETTINGS VIEW -->
+    <!-- SETTINGS VIEW (Top-Right Gear Icon) -->
     <section id="viewSettings" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
-      <div class="card-title" style="font-size:17px;">SETTINGS</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="panel-3d interactive icon-btn-3d" id="btnSettingsBack" type="button">←</button>
+        <div class="card-title" style="font-size:18px;">ULTRA VPN SETTINGS</div>
+      </div>
 
+      <!-- 1. GENERAL SETTINGS -->
       <div class="panel-3d">
-        <div class="card-title" style="color:var(--accent-glow);margin-bottom:6px;">GENERAL SETTINGS</div>
-        <div class="setting-row">
-          <div>
-            <div class="setting-title">3D Red Theme Variant</div>
-            <div class="setting-sub">Switch Crimson 3D or Obsidian Red 3D</div>
-          </div>
-          <button class="btn-ghost" id="btnToggleTheme" type="button">CRIMSON 3D</button>
+        <div class="card-title" style="color:var(--accent-glow);margin-bottom:8px;">GENERAL SETTINGS</div>
+        <div class="mono-small" style="margin-bottom:6px;">App Theme (Red 3D)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <button class="btn-ghost active" data-theme-choice="crimson" type="button">Crimson 3D</button>
+          <button class="btn-ghost" data-theme-choice="obsidian" type="button">Obsidian Red 3D</button>
+        </div>
+        <div class="mono-small" style="margin-bottom:6px;">Language</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
+          <button class="btn-ghost active" data-lang="en" type="button">English</button>
+          <button class="btn-ghost" data-lang="hi" type="button">Hindi</button>
+          <button class="btn-ghost" data-lang="es" type="button">Spanish</button>
         </div>
         <div class="setting-row">
-          <div>
-            <div class="setting-title">3D Motion &amp; Orbital Waves</div>
-            <div class="setting-sub">Perspective grid + gyroscope ring rotation</div>
-          </div>
-          <div class="switch on" data-setting="animations"></div>
+          <div><div class="setting-title">Startup Auto Connect</div><div class="setting-sub">Automatically connect VPN on app launch</div></div>
+          <div class="switch" data-setting="autoConnectOnLaunch"></div>
         </div>
         <div class="setting-row">
-          <div>
-            <div class="setting-title">Haptic Feedback</div>
-            <div class="setting-sub">Tactile response on 3D dome press</div>
-          </div>
+          <div><div class="setting-title">Notifications</div><div class="setting-sub">Show tunnel state &amp; rotation alerts</div></div>
+          <div class="switch on" data-setting="notificationsEnabled"></div>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-title">Haptic Feedback</div><div class="setting-sub">Tactile vibration on 3D controls</div></div>
           <div class="switch on" data-setting="haptics"></div>
         </div>
+        <div class="setting-row">
+          <div><div class="setting-title">3D Wave &amp; Ring Animations</div><div class="setting-sub">Animated crimson energy rings</div></div>
+          <div class="switch on" data-setting="animations"></div>
+        </div>
       </div>
 
+      <!-- 2. VPN SETTINGS -->
       <div class="panel-3d">
-        <div class="card-title" style="color:var(--accent-glow);margin-bottom:6px;">VPN &amp; IPv6 SETTINGS</div>
-        <div class="setting-row">
-          <div>
-            <div class="setting-title">Block IPv6 Leaks (::/0)</div>
-            <div class="setting-sub">Capture ::/0 in Android VPN TUN</div>
-          </div>
-          <div class="switch on" data-setting="blockIpv6"></div>
+        <div class="card-title" style="color:var(--accent-glow);margin-bottom:8px;">VPN SETTINGS</div>
+        <div class="mono-small" style="margin-bottom:6px;">VPN Protocol Selection</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;">
+          <button class="btn-ghost active" data-proto="AUTO" type="button">Auto</button>
+          <button class="btn-ghost" data-proto="WIREGUARD" type="button">WireGuard</button>
+          <button class="btn-ghost" data-proto="OPENVPN" type="button">OpenVPN</button>
+          <button class="btn-ghost" data-proto="TOR" type="button">Tor</button>
         </div>
         <div class="setting-row">
-          <div>
-            <div class="setting-title">Auto Reconnect</div>
-            <div class="setting-sub">Recover dropped tunnel automatically</div>
-          </div>
+          <div><div class="setting-title">Auto Reconnect</div><div class="setting-sub">Reconnect automatically if tunnel drops</div></div>
           <div class="switch" data-setting="autoReconnect"></div>
         </div>
         <div class="setting-row">
-          <div>
-            <div class="setting-title">Always-On Kill Switch Hint</div>
-            <div class="setting-sub">Uses Android System VPN Lockdown</div>
-          </div>
+          <div><div class="setting-title">Kill Switch (Builder.setBlocking)</div><div class="setting-sub">Block non-VPN sockets while active</div></div>
           <div class="switch on" data-setting="killSwitch"></div>
+        </div>
+        <div class="mono-small" style="margin:8px 0 6px;">IPv6 Handling</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <button class="btn-ghost active" data-ipv6="BLOCK_LEAKS" type="button">Block IPv6 Leaks</button>
+          <button class="btn-ghost" data-ipv6="DUAL_STACK" type="button">Dual-Stack</button>
+        </div>
+        <div class="mono-small" style="margin-bottom:6px;">DNS Settings</div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <input class="input-box" id="dnsInput" value="1.1.1.1" />
+          <button class="btn-3d" id="btnApplyDns" type="button">Apply</button>
+        </div>
+        <div class="mono-small" style="margin-bottom:6px;">Connection Timeout</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+          <button class="btn-ghost" data-timeout="15" type="button">15s</button>
+          <button class="btn-ghost active" data-timeout="30" type="button">30s</button>
+          <button class="btn-ghost" data-timeout="45" type="button">45s</button>
+          <button class="btn-ghost" data-timeout="60" type="button">60s</button>
         </div>
       </div>
 
+      <!-- 3. IP ROTATION SETTINGS -->
       <div class="panel-3d">
-        <div class="card-title" style="color:var(--accent-glow);margin-bottom:6px;">IP ROTATION &amp; BACKGROUND</div>
+        <div class="card-title" style="color:var(--accent-glow);margin-bottom:8px;">IP ROTATION SETTINGS</div>
         <div class="setting-row">
-          <div>
-            <div class="setting-title">Automatic IP Rotation</div>
-            <div class="setting-sub">Rotate Tor circuits or .ovpn peers on timer</div>
-          </div>
+          <div><div class="setting-title">Enable Automatic IP Rotation</div><div class="setting-sub">Rotate nodes on selected timer while connected</div></div>
           <div class="switch" data-setting="autoRotate"></div>
         </div>
+        <div class="mono-small" style="margin-top:8px;">Rotation Interval</div>
+        <div class="rot-chips" id="settingsRotChips"></div>
+      </div>
+
+      <!-- 4. BACKGROUND SETTINGS -->
+      <div class="panel-3d">
+        <div class="card-title" style="color:var(--accent-glow);margin-bottom:8px;">BACKGROUND SETTINGS</div>
         <div class="setting-row">
-          <div>
-            <div class="setting-title">Start VPN on Device Boot</div>
-            <div class="setting-sub">RECEIVE_BOOT_COMPLETED foreground hook</div>
-          </div>
+          <div><div class="setting-title">Continue VPN While Screen Is Off</div><div class="setting-sub">Foreground service keeps tunnel alive</div></div>
+          <div class="switch on" data-setting="bgService"></div>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-title">Persistent VPN Notification</div><div class="setting-sub">Required Android status notification</div></div>
+          <div class="switch on" data-setting="persistentNotif"></div>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-title">Reconnect After Network Changes</div><div class="setting-sub">Re-verify &amp; recover on Wi-Fi / Mobile switch</div></div>
+          <div class="switch on" data-setting="netChange"></div>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-title">Start VPN After Device Reboot</div><div class="setting-sub">BOOT_COMPLETED receiver auto-connect</div></div>
           <div class="switch" data-setting="startOnBoot"></div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- 3D BOTTOM NAVIGATION -->
-  <nav class="panel-3d bottom-dock">
+  <!-- 5-TAB 3D BOTTOM NAVIGATION MATCHING ANDROID APK -->
+  <nav class="panel-3d bottom-dock" id="bottomNavBar">
+    <button class="nav-item" data-tab="logs" type="button"><span class="nav-icon">☰</span>Logs</button>
+    <button class="nav-item" data-tab="info" type="button"><span class="nav-icon">ⓘ</span>Info</button>
     <button class="nav-item active" data-tab="dashboard" type="button"><span class="nav-icon">🛡</span>Dashboard</button>
     <button class="nav-item" data-tab="servers" type="button"><span class="nav-icon">🌐</span>Servers</button>
-    <button class="nav-item" data-tab="info" type="button"><span class="nav-icon">📊</span>Info</button>
-    <button class="nav-item" data-tab="settings" type="button"><span class="nav-icon">⚙</span>Settings</button>
+    <button class="nav-item" data-tab="more" type="button"><span class="nav-icon">⋯</span>More</button>
   </nav>
 
   <script>
@@ -1122,52 +1097,83 @@ function renderHtml(initialProfiles) {
 
     const state = {
       tab: 'dashboard',
-      category: 'PUBLIC', // 'PUBLIC' | 'PRIVATE'
-      publicMode: 'TOR',  // 'TOR' | 'WIREGUARD' | 'FASTEST'
+      showSettings: false,
+      category: 'PUBLIC',
+      publicMode: 'TOR',
+      serverFilter: 'ALL',
       selectedTorId: 'tor_open_auto',
       torNodes: BOOT.torNodes.slice(),
       ovpnProfiles: BOOT.ovpnProfiles.map((p) => ({ ...p, selected: true, reachable: null, latencyMs: -1 })),
-      rotationSec: 30,
-      autoRotate: false,
+      rotationSec: 0, // Default Unlimited
       theme: 'crimson',
-      animations: true,
+      language: 'en',
+      protocol: 'AUTO',
+      ipv6: 'BLOCK_LEAKS',
+      customDns: '1.1.1.1',
+      timeoutSec: 30,
       probing: false,
       probeVerified: false,
-      lastRttMs: -1,
       sessionStartMs: null,
       wavePulse: 0,
-      settings: { animations: true, haptics: true, blockIpv6: true, autoReconnect: false, killSwitch: true, autoRotate: false, startOnBoot: false }
+      logs: [{ t: new Date().toTimeString().slice(0, 8), lvl: 'INFO', src: 'SYSTEM', msg: 'ULTRA VPN initialized (' + BOOT.ovpnProfiles.length + ' .ovpn profiles).' }],
+      settings: {
+        autoConnectOnLaunch: false,
+        notificationsEnabled: true,
+        haptics: true,
+        animations: true,
+        autoReconnect: false,
+        killSwitch: true,
+        autoRotate: false,
+        bgService: true,
+        persistentNotif: true,
+        netChange: true,
+        startOnBoot: false
+      }
     };
 
     try {
-      const saved = JSON.parse(localStorage.getItem('ultra_vpn_3d_prefs') || '{}');
+      const saved = JSON.parse(localStorage.getItem('ultra_vpn_synced_v1') || '{}');
       if (saved.category === 'PUBLIC' || saved.category === 'PRIVATE') state.category = saved.category;
       if (saved.publicMode) state.publicMode = saved.publicMode;
       if (saved.selectedTorId) state.selectedTorId = saved.selectedTorId;
       if (typeof saved.rotationSec === 'number') state.rotationSec = saved.rotationSec;
       if (saved.theme) state.theme = saved.theme;
+      if (saved.language) state.language = saved.language;
+      if (saved.protocol) state.protocol = saved.protocol;
+      if (saved.ipv6) state.ipv6 = saved.ipv6;
+      if (saved.customDns) state.customDns = saved.customDns;
+      if (saved.timeoutSec) state.timeoutSec = saved.timeoutSec;
       if (saved.settings) state.settings = { ...state.settings, ...saved.settings };
     } catch {}
 
     function savePrefs() {
       try {
-        localStorage.setItem('ultra_vpn_3d_prefs', JSON.stringify({
+        localStorage.setItem('ultra_vpn_synced_v1', JSON.stringify({
           category: state.category,
           publicMode: state.publicMode,
           selectedTorId: state.selectedTorId,
           rotationSec: state.rotationSec,
           theme: state.theme,
+          language: state.language,
+          protocol: state.protocol,
+          ipv6: state.ipv6,
+          customDns: state.customDns,
+          timeoutSec: state.timeoutSec,
           settings: state.settings
         }));
       } catch {}
     }
 
-    // 3D WebGL-style Perspective Terrain & Particle Canvas
+    function pushLog(lvl, src, msg) {
+      state.logs.unshift({ t: new Date().toTimeString().slice(0, 8), lvl, src, msg });
+      if (state.logs.length > 80) state.logs.pop();
+    }
+
     (function init3dCanvas() {
       const canvas = document.getElementById('scene3d');
       const ctx = canvas.getContext('2d');
       let w = 0, h = 0, zOffset = 0;
-      const particles = Array.from({ length: 48 }, () => ({
+      const particles = Array.from({ length: 44 }, () => ({
         x: (Math.random() - 0.5) * 1800,
         y: (Math.random() - 0.5) * 900,
         z: Math.random() * 1100 + 80
@@ -1186,7 +1192,6 @@ function renderHtml(initialProfiles) {
         const horizon = h * 0.34;
         const activeBoost = state.probeVerified ? 1.45 : 1.0;
 
-        // Volumetric Crimson Radial Spotlight
         const grad = ctx.createRadialGradient(cx, h * 0.38, 10, cx, h * 0.38, Math.max(w, h) * 0.72);
         grad.addColorStop(0, state.probeVerified ? 'rgba(255, 42, 82, 0.34)' : 'rgba(255, 25, 60, 0.22)');
         grad.addColorStop(0.55, 'rgba(90, 5, 22, 0.14)');
@@ -1194,11 +1199,8 @@ function renderHtml(initialProfiles) {
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, w, h);
 
-        if (state.settings.animations) {
-          zOffset = (zOffset + 1.4 * activeBoost) % 60;
-        }
+        if (state.settings.animations) zOffset = (zOffset + 1.4 * activeBoost) % 60;
 
-        // Receding 3D Perspective Grid Floor
         ctx.lineWidth = 1;
         ctx.strokeStyle = state.probeVerified ? 'rgba(255, 110, 138, 0.24)' : 'rgba(255, 65, 100, 0.14)';
         for (let i = -8; i <= 8; i++) {
@@ -1217,10 +1219,9 @@ function renderHtml(initialProfiles) {
           ctx.stroke();
         }
 
-        // 3D Depth Projected Floating Crimson Particles
         for (const p of particles) {
           if (state.settings.animations) {
-            p.z -= 2.6 * activeBoost;
+            p.z -= 2.4 * activeBoost;
             if (p.z < 40) {
               p.z = 1150;
               p.x = (Math.random() - 0.5) * 1800;
@@ -1230,14 +1231,13 @@ function renderHtml(initialProfiles) {
           const scale = 280 / p.z;
           const sx = cx + p.x * scale;
           const sy = horizon + p.y * scale;
-          const r = Math.max(0.8, 3.2 * scale);
+          const r = Math.max(0.8, 3.0 * scale);
           ctx.fillStyle = 'rgba(255, 115, 140, ' + Math.min(0.8, scale * 0.7).toFixed(2) + ')';
           ctx.beginPath();
           ctx.arc(sx, sy, r, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Expanding 3D Shockwave Ring
         if (state.wavePulse > 0.01) {
           const prog = 1 - state.wavePulse;
           const rad = Math.hypot(w, h) * 0.7 * prog;
@@ -1248,22 +1248,10 @@ function renderHtml(initialProfiles) {
           ctx.stroke();
           state.wavePulse *= 0.94;
         }
-
         requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);
     })();
-
-    // Subtle interactive 3D pointer tilt on the main dome & cards
-    document.addEventListener('pointermove', (e) => {
-      if (!state.settings.animations) return;
-      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
-      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-      const stage = document.getElementById('stage3d');
-      if (stage) {
-        stage.style.transform = 'rotateY(' + (nx * 7).toFixed(2) + 'deg) rotateX(' + (-ny * 6).toFixed(2) + 'deg)';
-      }
-    });
 
     function selectedOvpnList() {
       return state.ovpnProfiles.filter((p) => p.selected);
@@ -1273,30 +1261,48 @@ function renderHtml(initialProfiles) {
       return state.torNodes.find((n) => n.id === state.selectedTorId) || state.torNodes[0];
     }
 
+    function rotLabelFor(sec) {
+      return ROT_OPTIONS.find((o) => o.s === sec)?.l || (sec <= 0 ? 'Unlimited' : sec + 's');
+    }
+
+    function renderChipRow(containerId) {
+      const wrap = document.getElementById(containerId);
+      wrap.innerHTML = '';
+      for (const opt of ROT_OPTIONS) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rot-chip' + (state.rotationSec === opt.s ? ' active' : '');
+        btn.textContent = opt.l;
+        btn.onclick = () => {
+          state.rotationSec = opt.s;
+          pushLog('INFO', 'ROTATION', 'Interval changed to ' + opt.l);
+          savePrefs();
+          renderAll();
+        };
+        wrap.appendChild(btn);
+      }
+    }
+
     function renderAll() {
       document.body.dataset.theme = state.theme;
-      document.getElementById('btnToggleTheme').textContent = state.theme === 'crimson' ? 'CRIMSON 3D' : 'OBSIDIAN RED 3D';
 
-      // Nav tabs
+      document.getElementById('viewDashboard').classList.toggle('hidden', state.showSettings || state.tab !== 'dashboard');
+      document.getElementById('viewLogs').classList.toggle('hidden', state.showSettings || state.tab !== 'logs');
+      document.getElementById('viewInfo').classList.toggle('hidden', state.showSettings || state.tab !== 'info');
+      document.getElementById('viewServers').classList.toggle('hidden', state.showSettings || state.tab !== 'servers');
+      document.getElementById('viewMore').classList.toggle('hidden', state.showSettings || state.tab !== 'more');
+      document.getElementById('viewSettings').classList.toggle('hidden', !state.showSettings);
+      document.getElementById('bottomNavBar').classList.toggle('hidden', state.showSettings);
+
       document.querySelectorAll('.nav-item').forEach((el) => {
         el.classList.toggle('active', el.dataset.tab === state.tab);
       });
-      document.getElementById('viewDashboard').classList.toggle('hidden', state.tab !== 'dashboard');
-      document.getElementById('viewServers').classList.toggle('hidden', state.tab !== 'servers');
-      document.getElementById('viewInfo').classList.toggle('hidden', state.tab !== 'info');
-      document.getElementById('viewSettings').classList.toggle('hidden', state.tab !== 'settings');
 
-      // 2-Type Selector states
       const isPub = state.category === 'PUBLIC';
       document.getElementById('btnTypePublic').classList.toggle('active-glow', isPub);
       document.getElementById('btnTypePrivate').classList.toggle('active-glow', !isPub);
-      document.getElementById('srvTabPublic').classList.toggle('active-glow', isPub);
-      document.getElementById('srvTabPrivate').classList.toggle('active-glow', !isPub);
-
       document.getElementById('publicSubStrip').classList.toggle('hidden', !isPub);
       document.getElementById('privateSubStrip').classList.toggle('hidden', isPub);
-      document.getElementById('srvPublicPane').classList.toggle('hidden', !isPub);
-      document.getElementById('srvPrivatePane').classList.toggle('hidden', isPub);
 
       const selOvpn = selectedOvpnList();
       document.getElementById('pubBtnSub').textContent = 'Tor (' + state.torNodes.length + ') • WG (0)';
@@ -1307,138 +1313,153 @@ function renderHtml(initialProfiles) {
         b.classList.toggle('active', b.dataset.pubmode === state.publicMode);
       });
 
-      // Selected server display
       const tor = currentTorNode();
+      const engineName = !isPub ? 'OpenVPN' : (state.publicMode === 'WIREGUARD' ? 'WireGuard' : 'Tor Onion');
+      document.getElementById('headerStatus').textContent = (state.probeVerified ? 'VERIFIED' : 'DISCONNECTED') + ' • ' + engineName;
+      document.getElementById('infoState').textContent = state.probeVerified ? 'PROBE_VERIFIED' : 'DISCONNECTED';
+      document.getElementById('infoEngine').textContent = engineName;
+      document.getElementById('infoPrefProto').textContent = state.protocol;
+      document.getElementById('infoKillSwitch').textContent = state.settings.killSwitch ? 'Strict (setBlocking)' : 'Standard';
+      document.getElementById('infoIpv6').textContent = state.ipv6 === 'BLOCK_LEAKS' ? 'Block IPv6 Leaks' : 'Dual-Stack';
+      document.getElementById('infoDns').textContent = state.customDns;
+      document.getElementById('dnsInput').value = state.customDns;
+
       if (isPub) {
         if (state.publicMode === 'WIREGUARD') {
           document.getElementById('selFlag').textContent = '🛡';
-          document.getElementById('selTypeBadge').textContent = 'PUBLIC SERVICE • WIREGUARD';
           document.getElementById('selName').textContent = 'No WireGuard .conf imported';
-          document.getElementById('selLoc').textContent = 'Import .conf or scan QR in Android APK';
-          document.getElementById('mMode').textContent = 'WG';
-          document.getElementById('mPoolCount').textContent = '0 .CONF';
+          document.getElementById('selLoc').textContent = 'Import .conf or QR in More tab (APK)';
         } else {
           document.getElementById('selFlag').textContent = FLAG_MAP[tor.countryCode] || '🌐';
-          document.getElementById('selTypeBadge').textContent = 'PUBLIC SERVICE • ' + (state.publicMode === 'FASTEST' ? 'FASTEST TOR' : 'TOR ONION');
           document.getElementById('selName').textContent = tor.name;
-          document.getElementById('selLoc').textContent = tor.city + ' • ' + tor.countryName;
-          document.getElementById('mMode').textContent = 'TOR';
-          document.getElementById('mPoolCount').textContent = state.torNodes.length + ' EXITS';
+          document.getElementById('selLoc').textContent = tor.city + ', ' + tor.countryName;
         }
       } else {
         const first = selOvpn[0];
-        document.getElementById('selFlag').textContent = first ? (FLAG_MAP[first.countryCode] || '🔒') : '🔒';
-        document.getElementById('selTypeBadge').textContent = 'PRIVATE SERVER • OPENVPN 3';
-        document.getElementById('selName').textContent = first ? first.name : 'No .ovpn selected';
-        document.getElementById('selLoc').textContent = first ? (first.proto + ' ' + first.remoteHost + ':' + first.remotePort) : 'Tap to pick .ovpn profiles';
-        document.getElementById('mMode').textContent = 'OVPN';
-        document.getElementById('mPoolCount').textContent = selOvpn.length + ' .OVPN';
+        document.getElementById('selFlag').textContent = first ? (FLAG_MAP[first.countryCode] || '🌐') : '🔒';
+        document.getElementById('selName').textContent = first ? first.name : 'No .ovpn selected (' + selOvpn.length + ')';
+        document.getElementById('selLoc').textContent = first ? (first.proto + ' ' + first.remoteHost + ':' + first.remotePort) : 'Select profile in Servers';
       }
+      document.getElementById('serversSummary').textContent = document.getElementById('selName').textContent + ' (' + document.getElementById('selLoc').textContent + ')';
 
-      document.getElementById('mLatency').textContent = state.lastRttMs > 0 ? state.lastRttMs + ' ms' : '—';
-
-      // Dome status
       const stage = document.getElementById('stage3d');
       stage.classList.toggle('is-busy', state.probing);
       stage.classList.toggle('is-verified', state.probeVerified && !state.probing);
-      document.getElementById('domeLabel').textContent = state.probing ? 'PROBING' : (state.probeVerified ? 'VERIFIED' : 'CONNECT');
-      document.getElementById('domeSub').textContent = state.probing
-        ? 'CHECKING REAL NODES'
-        : (state.probeVerified ? 'TAP TO RE-VERIFY' : 'PROBE & VERIFY');
+      document.getElementById('domeLabel').textContent = state.probing ? 'CONNECTING' : (state.probeVerified ? 'VERIFIED' : 'CONNECT');
+      document.getElementById('domeSub').textContent = state.probing ? 'PLEASE WAIT' : (state.probeVerified ? 'TAP TO RE-CHECK' : 'TAP TO CONNECT');
 
-      // Rotation chips & text
-      const rotLabel = ROT_OPTIONS.find((o) => o.s === state.rotationSec)?.l || (state.rotationSec === 0 ? 'Unlimited' : state.rotationSec + 's');
-      const rotText = (state.settings.autoRotate ? 'Auto ON' : 'Auto OFF') + ' • Interval ' + rotLabel + (state.rotationSec === 0 ? ' (No Auto Timer)' : '');
-      document.getElementById('rotStatusLine').textContent = rotText;
-      const chipWrap = document.getElementById('rotIntervalChips');
-      chipWrap.innerHTML = '';
-      for (const opt of ROT_OPTIONS) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'rot-chip' + (state.rotationSec === opt.s ? ' active' : '');
-        btn.textContent = opt.l;
-        btn.onclick = () => { state.rotationSec = opt.s; savePrefs(); renderAll(); };
-        chipWrap.appendChild(btn);
-      }
+      const rLbl = rotLabelFor(state.rotationSec);
+      document.getElementById('rotStatusLine').textContent = (state.settings.autoRotate ? 'Auto ON' : 'Auto OFF') + ' • Interval ' + rLbl + (state.rotationSec === 0 ? ' • No Auto Switch' : '');
+      document.getElementById('rotSubHint').textContent = state.rotationSec === 0
+        ? 'Unlimited selected — holds IP until manual rotation'
+        : 'Tap an interval below to change rotation timer';
 
-      // Settings switches
+      document.getElementById('dashAutoRotSwitch').classList.toggle('on', Boolean(state.settings.autoRotate));
+      renderChipRow('rotIntervalChips');
+      renderChipRow('settingsRotChips');
+
       document.querySelectorAll('.switch[data-setting]').forEach((sw) => {
         sw.classList.toggle('on', Boolean(state.settings[sw.dataset.setting]));
       });
+      document.querySelectorAll('[data-theme-choice]').forEach((b) => b.classList.toggle('active', b.dataset.themeChoice === state.theme));
+      document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('active', b.dataset.lang === state.language));
+      document.querySelectorAll('[data-proto]').forEach((b) => b.classList.toggle('active', b.dataset.proto === state.protocol));
+      document.querySelectorAll('[data-ipv6]').forEach((b) => b.classList.toggle('active', b.dataset.ipv6 === state.ipv6));
+      document.querySelectorAll('[data-timeout]').forEach((b) => b.classList.toggle('active', Number(b.dataset.timeout) === state.timeoutSec));
+      document.querySelectorAll('[data-sfilter]').forEach((b) => b.classList.toggle('active', b.dataset.sfilter === state.serverFilter));
 
-      renderServersList();
+      renderLogs();
+      renderServers();
     }
 
-    function renderServersList() {
+    function renderLogs() {
+      const box = document.getElementById('logsListContainer');
+      if (state.logs.length === 0) {
+        box.innerHTML = '<div class="srv-meta">No logs recorded yet.</div>';
+        return;
+      }
+      box.innerHTML = state.logs.map((l) =>
+        '<div class="log-row">' +
+          '<span style="color:var(--muted);">' + escapeHtml(l.t) + '</span>' +
+          '<span style="color:var(--accent-glow);">[' + escapeHtml(l.lvl) + ']</span>' +
+          '<span style="color:var(--text);flex:1;">' + escapeHtml(l.src + ': ' + l.msg) + '</span>' +
+        '</div>'
+      ).join('');
+    }
+
+    function renderServers() {
       const q = (document.getElementById('serverSearch').value || '').trim().toLowerCase();
-      const pubPane = document.getElementById('srvPublicPane');
-      const privPane = document.getElementById('srvPrivateList');
-      pubPane.innerHTML = '';
-      privPane.innerHTML = '';
+      const pane = document.getElementById('serversListPane');
+      pane.innerHTML = '';
 
-      // Public: Tor exits + honest WireGuard note
-      const wgNotice = document.createElement('div');
-      wgNotice.className = 'panel-3d';
-      wgNotice.innerHTML = '<div class="card-title" style="color:var(--accent-glow);">WIREGUARD (.CONF / CLOUDFLARE WORKER)</div>' +
-        '<div class="srv-meta" style="margin-top:4px;white-space:normal;">0 WireGuard servers configured. Real peers are imported via .conf, QR scan, or your Cloudflare Worker inside the Android APK.</div>';
-      pubPane.appendChild(wgNotice);
-
-      for (const node of state.torNodes) {
-        if (q && !(node.name + node.countryName + node.countryCode + node.city).toLowerCase().includes(q)) continue;
-        const row = document.createElement('div');
-        const active = node.id === state.selectedTorId;
-        row.className = 'panel-3d interactive server-row' + (active ? ' active-glow' : '');
-        const rttTxt = node.latencyMs > 0 ? node.latencyMs + ' ms' : 'TOR CIRCUIT';
-        row.innerHTML =
-          '<div class="server-left">' +
-            '<span class="flag">' + (FLAG_MAP[node.countryCode] || '🌐') + '</span>' +
-            '<div style="min-width:0;">' +
-              '<div class="srv-name">' + escapeHtml(node.name) + '</div>' +
-              '<div class="srv-meta">' + escapeHtml(node.city + ' • ' + node.countryName) + '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="srv-rtt ' + (node.latencyMs > 0 ? 'ok' : 'off') + '">' + rttTxt + '</div>';
-        row.onclick = () => {
-          state.category = 'PUBLIC';
-          state.publicMode = 'TOR';
-          state.selectedTorId = node.id;
-          state.wavePulse = 1;
-          savePrefs();
-          renderAll();
-        };
-        pubPane.appendChild(row);
+      if (state.serverFilter === 'ALL' || state.serverFilter === 'WIREGUARD') {
+        const wg = document.createElement('div');
+        wg.className = 'panel-3d';
+        wg.innerHTML = '<div class="card-title" style="color:var(--accent-glow);">WIREGUARD NODES (0)</div>' +
+          '<div class="srv-meta" style="margin-top:4px;white-space:normal;">No WireGuard server configured. Add a real .conf, scan QR, or sync Cloudflare Worker in the More tab.</div>';
+        pane.appendChild(wg);
       }
 
-      // Private: real .ovpn files
-      for (const prof of state.ovpnProfiles) {
-        if (q && !(prof.name + prof.fileName + prof.remoteHost + prof.countryCode).toLowerCase().includes(q)) continue;
-        const row = document.createElement('div');
-        row.className = 'panel-3d interactive server-row' + (prof.selected ? ' active-glow' : '');
-        let rttLabel = 'UNPROBED';
-        let rttCls = 'off';
-        if (prof.reachable === true) {
-          rttLabel = prof.latencyMs + ' ms';
-          rttCls = 'ok';
-        } else if (prof.reachable === false) {
-          rttLabel = prof.error || 'OFFLINE';
-        }
-        row.innerHTML =
-          '<div class="server-left">' +
-            '<span style="font-size:16px;color:var(--accent-glow);">' + (prof.selected ? '☑' : '☐') + '</span>' +
-            '<span class="flag">' + (FLAG_MAP[prof.countryCode] || '🌐') + '</span>' +
-            '<div style="min-width:0;">' +
-              '<div class="srv-name">' + escapeHtml(prof.name) + '</div>' +
-              '<div class="srv-meta">' + escapeHtml(prof.proto + ' ' + prof.remoteHost + ':' + prof.remotePort + ' • ' + prof.cipher) + '</div>' +
+      if (state.serverFilter === 'ALL' || state.serverFilter === 'TOR') {
+        for (const node of state.torNodes) {
+          if (q && !(node.name + node.countryName + node.countryCode + node.city).toLowerCase().includes(q)) continue;
+          const row = document.createElement('div');
+          const active = state.category === 'PUBLIC' && node.id === state.selectedTorId;
+          row.className = 'panel-3d interactive server-row' + (active ? ' active-glow' : '');
+          const rttTxt = node.latencyMs > 0 ? node.latencyMs + ' ms' : 'TOR CIRCUIT';
+          row.innerHTML =
+            '<div class="server-left">' +
+              '<span class="flag">' + (FLAG_MAP[node.countryCode] || '🌐') + '</span>' +
+              '<div style="min-width:0;">' +
+                '<div class="srv-name">' + escapeHtml(node.name) + '</div>' +
+                '<div class="srv-meta">' + escapeHtml(node.city + ', ' + node.countryName + ' • TOR ONION') + '</div>' +
+              '</div>' +
             '</div>' +
-          '</div>' +
-          '<div class="srv-rtt ' + rttCls + '">' + escapeHtml(rttLabel) + '</div>';
-        row.onclick = () => {
-          prof.selected = !prof.selected;
-          state.category = 'PRIVATE';
-          savePrefs();
-          renderAll();
-        };
-        privPane.appendChild(row);
+            '<div class="srv-rtt ' + (node.latencyMs > 0 ? 'ok' : 'off') + '">' + rttTxt + '</div>';
+          row.onclick = () => {
+            state.category = 'PUBLIC';
+            state.publicMode = 'TOR';
+            state.selectedTorId = node.id;
+            state.wavePulse = 1;
+            savePrefs();
+            renderAll();
+          };
+          pane.appendChild(row);
+        }
+      }
+
+      if (state.serverFilter === 'ALL' || state.serverFilter === 'OPENVPN') {
+        const hdr = document.createElement('div');
+        hdr.className = 'panel-3d';
+        hdr.innerHTML = '<div class="card-head" style="margin-bottom:8px;"><span class="card-title">OPENVPN PROFILES (.OVPN)</span><span class="mono-small">' + selectedOvpnList().length + ' / ' + state.ovpnProfiles.length + ' selected</span></div>' +
+          '<div style="display:flex;gap:8px;"><button class="btn-ghost" id="btnAllOvpnDyn" style="flex:1;" type="button">SELECT ALL</button><button class="btn-ghost" id="btnClrOvpnDyn" style="flex:1;" type="button">CLEAR</button></div>';
+        pane.appendChild(hdr);
+        hdr.querySelector('#btnAllOvpnDyn').onclick = () => { state.ovpnProfiles.forEach((p) => { p.selected = true; }); state.category = 'PRIVATE'; renderAll(); };
+        hdr.querySelector('#btnClrOvpnDyn').onclick = () => { state.ovpnProfiles.forEach((p) => { p.selected = false; }); renderAll(); };
+
+        for (const prof of state.ovpnProfiles) {
+          if (q && !(prof.name + prof.fileName + prof.remoteHost + prof.countryCode).toLowerCase().includes(q)) continue;
+          const row = document.createElement('div');
+          row.className = 'panel-3d interactive server-row' + (prof.selected ? ' active-glow' : '');
+          const rttLabel = prof.reachable === true ? (prof.latencyMs + ' ms') : (prof.reachable === false ? (prof.error || 'OFFLINE') : 'UNPROBED');
+          row.innerHTML =
+            '<div class="server-left">' +
+              '<span style="font-size:16px;color:var(--accent-glow);">' + (prof.selected ? '☑' : '☐') + '</span>' +
+              '<span class="flag">' + (FLAG_MAP[prof.countryCode] || '🌐') + '</span>' +
+              '<div style="min-width:0;">' +
+                '<div class="srv-name">' + escapeHtml(prof.name) + '</div>' +
+                '<div class="srv-meta">' + escapeHtml(prof.proto + ' ' + prof.remoteHost + ':' + prof.remotePort + ' • ' + prof.cipher) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="srv-rtt ' + (prof.reachable ? 'ok' : 'off') + '">' + escapeHtml(rttLabel) + '</div>';
+          row.onclick = () => {
+            prof.selected = !prof.selected;
+            state.category = 'PRIVATE';
+            savePrefs();
+            renderAll();
+          };
+          pane.appendChild(row);
+        }
       }
     }
 
@@ -1449,34 +1470,37 @@ function renderHtml(initialProfiles) {
     async function verifyPublicIp() {
       const curEl = document.getElementById('ipCurrent');
       const orgEl = document.getElementById('ipOriginal');
-      const dnsEl = document.getElementById('ipDns');
       curEl.textContent = 'Checking...';
       try {
         const res = await fetch('/api/verify-ip');
         const data = await res.json();
         curEl.textContent = data.ip + (data.country ? ' (' + data.country + ')' : '');
-        if (orgEl.textContent === 'Pending' && data.ip && data.ip !== 'Unavailable') {
+        if (orgEl.textContent === 'Pending check' && data.ip && data.ip !== 'Unavailable') {
           orgEl.textContent = data.ip;
         }
-        dnsEl.textContent = data.dnsResolved ? ('Resolved (' + data.dnsLatencyMs + ' ms)') : 'Blocked / Offline';
+        document.getElementById('infoVerifyBody').innerHTML =
+          '<div class="ip-row hi"><span class="k">Public IP</span><span class="v">' + escapeHtml(data.ip) + '</span></div>' +
+          '<div class="ip-row"><span class="k">Country</span><span class="v">' + escapeHtml(data.country + ' (' + data.countryCode + ')') + '</span></div>' +
+          '<div class="ip-row"><span class="k">DNS Status</span><span class="v">' + (data.dnsResolved ? 'Resolved (' + data.dnsLatencyMs + ' ms)' : 'Failed') + '</span></div>';
+        pushLog('OK', 'VERIFY', 'IP=' + data.ip + ' • DNS=' + data.dnsLatencyMs + 'ms');
       } catch {
         curEl.textContent = 'Check failed';
+        pushLog('ERR', 'VERIFY', 'IP check failed');
       }
+      renderLogs();
     }
 
     async function probeTorAndOvpn() {
       state.probing = true;
       state.wavePulse = 1;
+      document.getElementById('statusDetailText').textContent = 'Probing live Tor directory authorities and .ovpn endpoints...';
       renderAll();
       try {
         const [torRes, ovpnRes] = await Promise.all([
           fetch('/api/probe-tor').then((r) => r.json()),
           fetch('/api/probe-ovpn').then((r) => r.json()),
         ]);
-
-        if (Array.isArray(torRes.nodes)) {
-          state.torNodes = torRes.nodes;
-        }
+        if (Array.isArray(torRes.nodes)) state.torNodes = torRes.nodes;
         if (Array.isArray(ovpnRes.profiles)) {
           const prevSel = new Map(state.ovpnProfiles.map((p) => [p.id, p.selected]));
           state.ovpnProfiles = ovpnRes.profiles.map((p) => ({
@@ -1484,42 +1508,22 @@ function renderHtml(initialProfiles) {
             selected: prevSel.has(p.id) ? prevSel.get(p.id) : true,
           }));
         }
-
-        // Update Tor anchors table in Info tab
-        const anchorBox = document.getElementById('torAnchorRows');
-        if (Array.isArray(torRes.anchors)) {
-          anchorBox.innerHTML = torRes.anchors.map((a) =>
-            '<div class="ip-row ' + (a.reachable ? 'hi' : '') + '">' +
-              '<span class="k">' + escapeHtml(a.name) + '</span>' +
-              '<span class="v">' + (a.reachable ? a.latencyMs + ' ms' : escapeHtml(a.error || 'Offline')) + '</span>' +
-            '</div>'
-          ).join('');
-        }
-
-        const isPub = state.category === 'PUBLIC';
-        if (isPub) {
-          state.lastRttMs = torRes.medianLatencyMs > 0 ? torRes.medianLatencyMs : -1;
-          state.probeVerified = torRes.reachableCount > 0;
-          document.getElementById('headerStatus').textContent = state.probeVerified
-            ? ('SANDBOX VERIFIED • ' + torRes.reachableCount + '/' + torRes.totalAnchors + ' TOR ANCHORS')
-            : 'PUBLIC PROBE COMPLETED • CHECK SANDBOX NETWORK';
-        } else {
-          const reachOvpn = state.ovpnProfiles.filter((p) => p.selected && p.reachable);
-          state.lastRttMs = reachOvpn.length > 0 ? Math.min(...reachOvpn.map((p) => p.latencyMs)) : -1;
-          state.probeVerified = reachOvpn.length > 0;
-          document.getElementById('headerStatus').textContent =
-            reachOvpn.length + ' / ' + selectedOvpnList().length + ' .OVPN SERVERS REACHABLE';
-        }
+        const reachOvpn = state.ovpnProfiles.filter((p) => p.selected && p.reachable);
+        state.probeVerified = state.category === 'PUBLIC' ? torRes.reachableCount > 0 : reachOvpn.length > 0;
         if (!state.sessionStartMs) state.sessionStartMs = Date.now();
+        document.getElementById('statusDetailText').textContent = state.category === 'PUBLIC'
+          ? ('Verified ' + torRes.reachableCount + '/' + torRes.totalAnchors + ' Tor authorities (' + torRes.medianLatencyMs + ' ms). Install APK for Android VpnService TUN.')
+          : ('Reachable ' + reachOvpn.length + '/' + selectedOvpnList().length + ' .ovpn hosts. Install APK for OpenVPN TUN.');
+        pushLog('OK', 'PROBE', document.getElementById('statusDetailText').textContent);
       } catch {
-        document.getElementById('headerStatus').textContent = 'PROBE ERROR';
+        document.getElementById('statusDetailText').textContent = 'Probe error.';
+        pushLog('ERR', 'PROBE', 'Server probe failed');
       } finally {
         state.probing = false;
         renderAll();
       }
     }
 
-    // Timer for Uptime counter once verified
     setInterval(() => {
       if (!state.sessionStartMs) return;
       const s = Math.floor((Date.now() - state.sessionStartMs) / 1000);
@@ -1529,24 +1533,23 @@ function renderHtml(initialProfiles) {
       document.getElementById('mDuration').textContent = hh + ':' + mm + ':' + ss;
     }, 1000);
 
-    // Event bindings
     document.querySelectorAll('.nav-item').forEach((btn) => {
-      btn.onclick = () => { state.tab = btn.dataset.tab; renderAll(); };
+      btn.onclick = () => { state.tab = btn.dataset.tab; state.showSettings = false; renderAll(); };
     });
-    document.getElementById('openSettingsQuick').onclick = () => { state.tab = 'settings'; renderAll(); };
+    document.getElementById('openSettingsQuick').onclick = () => { state.showSettings = true; renderAll(); };
+    document.getElementById('btnSettingsBack').onclick = () => { state.showSettings = false; renderAll(); };
     document.getElementById('selectedServerCard').onclick = () => { state.tab = 'servers'; renderAll(); };
     document.getElementById('privateSubStrip').onclick = () => { state.tab = 'servers'; renderAll(); };
 
     const setCat = (cat) => {
       state.category = cat;
       state.wavePulse = 1;
+      pushLog('INFO', 'MODE', 'Switched server category to ' + cat);
       savePrefs();
       renderAll();
     };
     document.getElementById('btnTypePublic').onclick = () => setCat('PUBLIC');
     document.getElementById('btnTypePrivate').onclick = () => setCat('PRIVATE');
-    document.getElementById('srvTabPublic').onclick = () => setCat('PUBLIC');
-    document.getElementById('srvTabPrivate').onclick = () => setCat('PRIVATE');
 
     document.querySelectorAll('[data-pubmode]').forEach((b) => {
       b.onclick = () => { state.publicMode = b.dataset.pubmode; savePrefs(); renderAll(); };
@@ -1557,8 +1560,17 @@ function renderHtml(initialProfiles) {
       await Promise.all([probeTorAndOvpn(), verifyPublicIp()]);
     };
     document.getElementById('btnCheckIp').onclick = verifyPublicIp;
+    document.getElementById('btnInfoVerify').onclick = verifyPublicIp;
     document.getElementById('btnProbeAll').onclick = probeTorAndOvpn;
-    document.getElementById('btnProbeTorInfo').onclick = probeTorAndOvpn;
+    document.getElementById('btnClearLogs').onclick = () => { state.logs = []; renderLogs(); };
+    document.getElementById('serverSearch').oninput = renderServers;
+
+    document.getElementById('dashAutoRotSwitch').onclick = () => {
+      state.settings.autoRotate = !state.settings.autoRotate;
+      pushLog('INFO', 'ROTATION', 'Auto IP Rotation ' + (state.settings.autoRotate ? 'enabled' : 'disabled'));
+      savePrefs();
+      renderAll();
+    };
 
     document.getElementById('btnRotatePreview').onclick = () => {
       state.wavePulse = 1;
@@ -1566,35 +1578,41 @@ function renderHtml(initialProfiles) {
         const idx = state.torNodes.findIndex((n) => n.id === state.selectedTorId);
         const next = state.torNodes[(idx + 1) % state.torNodes.length];
         state.selectedTorId = next.id;
-        document.getElementById('headerStatus').textContent = 'NEXT TOR EXIT: ' + next.countryCode;
+        pushLog('OK', 'ROTATION', 'Switched Tor exit preference -> ' + next.name);
       } else {
-        const sel = selectedOvpnList();
-        if (sel.length > 1) {
+        if (state.ovpnProfiles.length > 1) {
           const first = state.ovpnProfiles.shift();
           state.ovpnProfiles.push(first);
         }
-        document.getElementById('headerStatus').textContent = 'CYCLED .OVPN FAILOVER QUEUE';
+        pushLog('OK', 'ROTATION', 'Cycled .ovpn failover order');
       }
       savePrefs();
       renderAll();
     };
 
-    document.getElementById('btnSelAllOvpn').onclick = () => {
-      state.ovpnProfiles.forEach((p) => { p.selected = true; });
-      renderAll();
-    };
-    document.getElementById('btnClrOvpn').onclick = () => {
-      state.ovpnProfiles.forEach((p) => { p.selected = false; });
-      renderAll();
-    };
-    document.getElementById('serverSearch').oninput = renderServersList;
-
-    document.getElementById('btnToggleTheme').onclick = () => {
-      state.theme = state.theme === 'crimson' ? 'obsidian' : 'crimson';
+    document.querySelectorAll('[data-sfilter]').forEach((b) => {
+      b.onclick = () => { state.serverFilter = b.dataset.sfilter; renderAll(); };
+    });
+    document.querySelectorAll('[data-theme-choice]').forEach((b) => {
+      b.onclick = () => { state.theme = b.dataset.themeChoice; savePrefs(); renderAll(); };
+    });
+    document.querySelectorAll('[data-lang]').forEach((b) => {
+      b.onclick = () => { state.language = b.dataset.lang; savePrefs(); renderAll(); };
+    });
+    document.querySelectorAll('[data-proto]').forEach((b) => {
+      b.onclick = () => { state.protocol = b.dataset.proto; savePrefs(); renderAll(); };
+    });
+    document.querySelectorAll('[data-ipv6]').forEach((b) => {
+      b.onclick = () => { state.ipv6 = b.dataset.ipv6; savePrefs(); renderAll(); };
+    });
+    document.querySelectorAll('[data-timeout]').forEach((b) => {
+      b.onclick = () => { state.timeoutSec = Number(b.dataset.timeout); savePrefs(); renderAll(); };
+    });
+    document.getElementById('btnApplyDns').onclick = () => {
+      state.customDns = document.getElementById('dnsInput').value.trim() || '1.1.1.1';
       savePrefs();
       renderAll();
     };
-
     document.querySelectorAll('.switch[data-setting]').forEach((sw) => {
       sw.onclick = () => {
         const k = sw.dataset.setting;

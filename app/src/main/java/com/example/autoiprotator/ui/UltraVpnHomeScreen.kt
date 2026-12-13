@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.example.autoiprotator.data.OpenVpnCredentialStatus
 import com.example.autoiprotator.model.AppSettings
 import com.example.autoiprotator.model.OpenVpnProfileItem
+import com.example.autoiprotator.model.ROTATION_INTERVAL_OPTIONS_SEC
 import com.example.autoiprotator.model.RotationEvent
 import com.example.autoiprotator.model.ServerCategory
 import com.example.autoiprotator.model.TrafficMetrics
@@ -71,6 +76,7 @@ import com.example.autoiprotator.ui.theme.JetBrainsMonoFontFamily
 import com.example.autoiprotator.ui.theme.SpaceGroteskFontFamily
 import com.example.autoiprotator.ui.theme.Ultra3dThemeColors
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UltraVpnHomeScreen(
     colors: Ultra3dThemeColors,
@@ -105,6 +111,8 @@ fun UltraVpnHomeScreen(
     onCentralShieldClicked: () -> Unit,
     onShieldCenterMeasured: (Offset) -> Unit,
     onRotateNow: () -> Unit,
+    onToggleAutoRotate: (Boolean) -> Unit,
+    onSelectRotationInterval: (Int) -> Unit,
     onVerifyIpNow: () -> Unit
 ) {
     val selectedPublicProfile = remember(torNodes, wireGuardServers, selectedPublicServerId) {
@@ -505,6 +513,73 @@ fun UltraVpnHomeScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Auto IP Rotation",
+                                fontFamily = SpaceGroteskFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = if (settings.rotationIntervalSec <= 0) {
+                                    "Unlimited selected — holds IP until manual rotation"
+                                } else {
+                                    "Tap an interval below to change rotation timer"
+                                },
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontSize = 9.5.sp,
+                                color = colors.textSecondary
+                            )
+                        }
+                        Switch(
+                            checked = settings.autoIpRotationEnabled,
+                            onCheckedChange = onToggleAutoRotate,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = colors.accent,
+                                uncheckedThumbColor = colors.textSecondary,
+                                uncheckedTrackColor = colors.panelBottom
+                            )
+                        )
+                    }
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ROTATION_INTERVAL_OPTIONS_SEC.forEach { (sec, label) ->
+                            val selected = settings.rotationIntervalSec == sec
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(if (selected) colors.accent.copy(alpha = 0.30f) else colors.panelBottom)
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (selected) colors.borderGlow else colors.borderGlow.copy(alpha = 0.28f),
+                                        shape = RoundedCornerShape(9.dp)
+                                    )
+                                    .clickable { onSelectRotationInterval(sec) }
+                                    .padding(horizontal = 11.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) colors.textPrimary else colors.textSecondary
+                                )
+                            }
                         }
                     }
 

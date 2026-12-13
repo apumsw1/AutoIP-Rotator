@@ -305,6 +305,14 @@ class MainActivity : ComponentActivity() {
                                             triggerHaptic()
                                             viewModel.rotateIpNow()
                                         },
+                                        onToggleAutoRotate = { enabled ->
+                                            triggerHaptic()
+                                            viewModel.updateSettings { it.copy(autoIpRotationEnabled = enabled) }
+                                        },
+                                        onSelectRotationInterval = { sec ->
+                                            triggerHaptic()
+                                            viewModel.updateSettings { it.copy(rotationIntervalSec = sec) }
+                                        },
                                         onVerifyIpNow = viewModel::verifyIpAndDnsNow
                                     )
                                     MainNavTab.SERVERS -> ServersScreen(

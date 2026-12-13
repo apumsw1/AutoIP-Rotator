@@ -6,6 +6,7 @@ import com.example.autoiprotator.model.AppSettings
 import com.example.autoiprotator.model.Ipv6Handling
 import com.example.autoiprotator.model.PreferredProtocol
 import com.example.autoiprotator.model.ROTATION_INTERVAL_OPTIONS_SEC
+import com.example.autoiprotator.model.ROTATION_INTERVAL_UNLIMITED
 import com.example.autoiprotator.model.ServerCategory
 import com.example.autoiprotator.model.ServerSource
 import com.example.autoiprotator.model.ThemeStyle
@@ -34,7 +35,7 @@ class SettingsStorage(context: Context) {
                 connectionTimeoutSec = s.connectionTimeoutSec.coerceIn(10, 90),
                 retryAttempts = s.retryAttempts.coerceIn(0, 5),
                 pollingIntervalMs = s.pollingIntervalMs.coerceIn(500L, 5000L),
-                rotationIntervalSec = if (s.rotationIntervalSec in allowedIntervals) s.rotationIntervalSec else 30,
+                rotationIntervalSec = if (s.rotationIntervalSec in allowedIntervals) s.rotationIntervalSec else ROTATION_INTERVAL_UNLIMITED,
                 customDns = s.customDns.trim().ifBlank { "1.1.1.1" },
                 workerBaseUrl = s.workerBaseUrl.trim()
             )
@@ -56,8 +57,8 @@ class SettingsStorage(context: Context) {
         val ipv6Raw = prefs.getString(KEY_IPV6_HANDLING, Ipv6Handling.BLOCK_LEAKS.name)
         val ipv6 = runCatching { Ipv6Handling.valueOf(ipv6Raw ?: "") }
             .getOrDefault(Ipv6Handling.BLOCK_LEAKS)
-        val savedRotSec = prefs.getInt(KEY_ROTATION_INTERVAL_SEC, 30)
-        val validRotSec = if (ROTATION_INTERVAL_OPTIONS_SEC.any { it.first == savedRotSec }) savedRotSec else 30
+        val savedRotSec = prefs.getInt(KEY_ROTATION_INTERVAL_SEC, ROTATION_INTERVAL_UNLIMITED)
+        val validRotSec = if (ROTATION_INTERVAL_OPTIONS_SEC.any { it.first == savedRotSec }) savedRotSec else ROTATION_INTERVAL_UNLIMITED
 
         return AppSettings(
             themeStyle = theme,

@@ -123,7 +123,7 @@ data class AppSettings(
     val autoReconnectEnabled: Boolean = false,
     // IP Rotation Settings
     val autoIpRotationEnabled: Boolean = false,
-    val rotationIntervalSec: Int = 30,
+    val rotationIntervalSec: Int = ROTATION_INTERVAL_UNLIMITED,
     // Background Settings
     val backgroundServiceEnabled: Boolean = true,
     val persistentNotificationEnabled: Boolean = true,

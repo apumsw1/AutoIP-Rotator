@@ -3,7 +3,9 @@ package com.example.autoiprotator
 import com.example.autoiprotator.data.ConnectionStateManager
 import com.example.autoiprotator.data.CredentialManager
 import com.example.autoiprotator.data.OpenVpnConfigManager
+import com.example.autoiprotator.model.AppSettings
 import com.example.autoiprotator.model.ROTATION_INTERVAL_OPTIONS_SEC
+import com.example.autoiprotator.model.ROTATION_INTERVAL_UNLIMITED
 import com.example.autoiprotator.model.ServerSource
 import com.example.autoiprotator.model.VpnServerProfile
 import com.example.autoiprotator.model.formatBytesPerSec
@@ -127,6 +129,7 @@ class VpnParsersAndFormattersTest {
         assertEquals("1m", formatRotationIntervalLabel(60))
         assertEquals("5m", formatRotationIntervalLabel(300))
         assertEquals("Unlimited", formatRotationIntervalLabel(0))
+        assertEquals(ROTATION_INTERVAL_UNLIMITED, AppSettings().rotationIntervalSec)
 
         assertEquals("00:00:00", formatDurationHms(0L))
         assertEquals("01:01:05", formatDurationHms(3665L))
