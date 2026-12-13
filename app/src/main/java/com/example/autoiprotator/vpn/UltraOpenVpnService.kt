@@ -105,6 +105,7 @@ class UltraOpenVpnService : VpnService() {
                 val serverName = intent.getStringExtra(EXTRA_SERVER_NAME).orEmpty().ifBlank { "OpenVPN Node" }
                 val fallbackDns = intent.getStringExtra(EXTRA_FALLBACK_DNS).orEmpty().ifBlank { "1.1.1.1" }
                 val killSwitch = intent.getBooleanExtra(EXTRA_KILL_SWITCH, true)
+                val blockIpv6 = intent.getBooleanExtra(EXTRA_BLOCK_IPV6, true)
 
                 if (profileContent.isBlank()) {
                     OpenVpnRuntimeState.markDisconnected("OpenVPN configuration is empty.")
@@ -114,7 +115,7 @@ class UltraOpenVpnService : VpnService() {
 
                 promoteForeground("Connecting OpenVPN: $serverName...")
                 OpenVpnRuntimeState.markConnecting(serverName, "Initializing OpenVPN 3 core...")
-                startNativeConnection(profileContent, serverName, fallbackDns, killSwitch)
+                startNativeConnection(profileContent, serverName, fallbackDns, killSwitch, blockIpv6)
             }
             ACTION_DISCONNECT -> {
                 teardownNative()
@@ -130,7 +131,8 @@ class UltraOpenVpnService : VpnService() {
         profileContent: String,
         serverName: String,
         fallbackDns: String,
-        killSwitch: Boolean
+        killSwitch: Boolean,
+        blockIpv6: Boolean
     ) {
         Thread({
             try {
@@ -141,7 +143,8 @@ class UltraOpenVpnService : VpnService() {
                     service = this,
                     serverName = serverName,
                     fallbackDns = fallbackDns,
-                    killSwitch = killSwitch
+                    killSwitch = killSwitch,
+                    blockIpv6 = blockIpv6
                 )
                 activeClient = client
 
@@ -229,11 +232,15 @@ class UltraOpenVpnService : VpnService() {
         private val service: UltraOpenVpnService,
         private val serverName: String,
         private val fallbackDns: String,
-        private val killSwitch: Boolean
+        private val killSwitch: Boolean,
+        private val blockIpv6: Boolean
     ) : ClientAPI_OpenVPNClient() {
+
+        private var hasIpv6RouteOrAddress = false
 
         override fun tun_builder_new(): Boolean {
             hasAddedDns = false
+            hasIpv6RouteOrAddress = false
             tunBuilder = service.Builder().apply {
                 setSession("ULTRA VPN ($serverName)")
                 if (killSwitch) setBlocking(true)
@@ -256,6 +263,7 @@ class UltraOpenVpnService : VpnService() {
             val addr = address?.trim().orEmpty()
             if (addr.isBlank()) return false
             return runCatching {
+                if (ipv6) hasIpv6RouteOrAddress = true
                 tunBuilder?.addAddress(addr, prefixLength) != null
             }.getOrDefault(false)
         }
@@ -266,7 +274,10 @@ class UltraOpenVpnService : VpnService() {
             val b = tunBuilder ?: return false
             return runCatching {
                 if (ipv4) b.addRoute("0.0.0.0", 0)
-                if (ipv6) b.addRoute("::", 0)
+                if (ipv6) {
+                    b.addRoute("::", 0)
+                    hasIpv6RouteOrAddress = true
+                }
                 true
             }.getOrDefault(false)
         }
@@ -280,6 +291,7 @@ class UltraOpenVpnService : VpnService() {
             val addr = address?.trim().orEmpty()
             if (addr.isBlank()) return false
             return runCatching {
+                if (ipv6) hasIpv6RouteOrAddress = true
                 tunBuilder?.addRoute(addr, prefixLength) != null
             }.getOrDefault(false)
         }
@@ -337,6 +349,12 @@ class UltraOpenVpnService : VpnService() {
             if (!hasAddedDns) {
                 fallbackDns.split(",").map { it.trim() }.filter { it.isNotBlank() }.forEach { dns ->
                     runCatching { b.addDnsServer(dns) }
+                }
+            }
+            if (blockIpv6 && !hasIpv6RouteOrAddress) {
+                runCatching {
+                    b.addAddress("fd00:10:10::3", 128)
+                    b.addRoute("::", 0)
                 }
             }
             val pfd = b.establish() ?: return -1
@@ -464,6 +482,7 @@ class UltraOpenVpnService : VpnService() {
         const val EXTRA_SERVER_NAME = "extra_ovpn_name"
         const val EXTRA_FALLBACK_DNS = "extra_ovpn_dns"
         const val EXTRA_KILL_SWITCH = "extra_ovpn_kill_switch"
+        const val EXTRA_BLOCK_IPV6 = "extra_ovpn_block_ipv6"
 
         @Volatile
         var currentServiceInstance: UltraOpenVpnService? = null
@@ -474,13 +493,15 @@ class UltraOpenVpnService : VpnService() {
             rawConfig: String,
             serverName: String,
             fallbackDns: String,
-            killSwitch: Boolean
+            killSwitch: Boolean,
+            blockIpv6Leaks: Boolean = true
         ): Intent = Intent(context, UltraOpenVpnService::class.java).apply {
             action = ACTION_CONNECT
             putExtra(EXTRA_CONFIG, rawConfig)
             putExtra(EXTRA_SERVER_NAME, serverName)
             putExtra(EXTRA_FALLBACK_DNS, fallbackDns)
             putExtra(EXTRA_KILL_SWITCH, killSwitch)
+            putExtra(EXTRA_BLOCK_IPV6, blockIpv6Leaks)
         }
 
         fun disconnectIntent(context: Context): Intent =

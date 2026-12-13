@@ -114,10 +114,10 @@ fun LogsTabView(
                 ) {
                     items(logs, key = { it.id }) { entry ->
                         val levelColor = when (entry.level) {
-                            LogLevel.OK -> Color(0xFF00FF88)
+                            LogLevel.OK -> colors.accentGlow
                             LogLevel.WARN -> colors.warningAmber
                             LogLevel.ERROR -> Color(0xFFFF4D6A)
-                            LogLevel.INFO -> colors.accentGlow
+                            LogLevel.INFO -> colors.textSecondary
                         }
                         Row(
                             modifier = Modifier
@@ -191,8 +191,10 @@ fun InfoTabView(
                 ) {
                     InfoRow("Tunnel State", tunnelStatus.name, colors)
                     InfoRow("Active Engine", activeProtocol?.displayName ?: "Idle", colors)
+                    InfoRow("Preferred Protocol", settings.preferredProtocol.label, colors)
                     InfoRow("Active Node", activeServerLabel ?: "None", colors)
                     InfoRow("Kill Switch", if (settings.killSwitchEnabled) "Strict (setBlocking)" else "Standard", colors)
+                    InfoRow("IPv6 Handling", settings.ipv6Handling.label, colors)
                     InfoRow("Custom DNS", settings.customDns, colors)
                 }
             }
@@ -221,9 +223,9 @@ fun InfoTabView(
                             enabled = !isVerifying,
                             colors = ButtonDefaults.buttonColors(containerColor = colors.accent)
                         ) {
-                            Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text(if (isVerifying) "Checking..." else "Verify", color = Color.Black, fontWeight = FontWeight.Bold)
+                            Text(if (isVerifying) "Checking..." else "Verify", color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -435,7 +437,7 @@ fun MoreTabView(
                         colors = ButtonDefaults.buttonColors(containerColor = colors.accent),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Import WireGuard Config", color = Color.Black, fontWeight = FontWeight.Bold)
+                        Text("Import WireGuard Config", color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -533,11 +535,34 @@ fun MoreTabView(
                             colors = ButtonDefaults.buttonColors(containerColor = colors.accent),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Filled.CloudSync, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.CloudSync, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("SYNC NODES", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("SYNC NODES", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
                     }
+                }
+            }
+        }
+
+        // About & Security Summary
+        item {
+            Metallic3dPanel(colors = colors, cornerRadius = 16.dp) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "ABOUT ULTRA VPN v3.0.0",
+                        fontFamily = SpaceGroteskFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = colors.accentGlow
+                    )
+                    Text(
+                        text = "Native Android VPN with OpenVPN 3 C++ Core, WireGuard GoBackend, Tor + tun2socks, IPv6 leak blocking, Keystore AES-256-GCM credentials, and automatic IP rotation.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary
+                    )
                 }
             }
         }

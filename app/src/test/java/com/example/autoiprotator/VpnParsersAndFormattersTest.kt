@@ -3,7 +3,12 @@ package com.example.autoiprotator
 import com.example.autoiprotator.data.ConnectionStateManager
 import com.example.autoiprotator.data.CredentialManager
 import com.example.autoiprotator.data.OpenVpnConfigManager
+import com.example.autoiprotator.model.ROTATION_INTERVAL_OPTIONS_SEC
+import com.example.autoiprotator.model.ServerSource
+import com.example.autoiprotator.model.VpnServerProfile
 import com.example.autoiprotator.model.formatBytesPerSec
+import com.example.autoiprotator.model.formatDurationHms
+import com.example.autoiprotator.model.formatRotationIntervalLabel
 import com.example.autoiprotator.model.formatTotalUsage
 import com.example.autoiprotator.vpn.WireGuardConfigParser
 import org.junit.Assert.assertEquals
@@ -69,7 +74,7 @@ class VpnParsersAndFormattersTest {
     }
 
     @Test
-    fun wireGuardParser_validatesEndpointAndKeys() {
+    fun wireGuardParser_validatesEndpointAndKeys_andIpv6BlockConfig() {
         val clientKp = com.wireguard.crypto.KeyPair()
         val peerKp = com.wireguard.crypto.KeyPair()
         val sampleConf = """
@@ -81,7 +86,7 @@ class VpnParsersAndFormattersTest {
             [Peer]
             PublicKey = ${peerKp.publicKey.toBase64()}
             Endpoint = 203.0.113.5:51820
-            AllowedIPs = 0.0.0.0/0, ::/0
+            AllowedIPs = 0.0.0.0/0
             PersistentKeepalive = 25
         """.trimIndent()
 
@@ -90,6 +95,36 @@ class VpnParsersAndFormattersTest {
         val parsed = result.getOrThrow()
         assertEquals("203.0.113.5:51820", parsed.endpoint)
         assertEquals(25L, parsed.persistentKeepalive)
+
+        val profile = VpnServerProfile(
+            id = "wg_test",
+            name = "WG Test",
+            endpoint = parsed.endpoint,
+            serverPublicKey = parsed.serverPublicKey,
+            clientAddress = parsed.clientAddress,
+            clientPrivateKey = parsed.clientPrivateKey,
+            allowedIps = "0.0.0.0/0",
+            source = ServerSource.MANUAL.wireValue
+        )
+        val renderedBlocked = profile.toWireGuardConfigString(overrideDns = "9.9.9.9", blockIpv6Leaks = true)
+        assertTrue(renderedBlocked.contains("DNS = 9.9.9.9"))
+        assertTrue(renderedBlocked.contains("::/0"))
+
+        val renderedDualStack = profile.toWireGuardConfigString(overrideDns = null, blockIpv6Leaks = false)
+        assertFalse(renderedDualStack.contains("::/0"))
+    }
+
+    @Test
+    fun rotationIntervalsAndDurationFormatters_matchSpecification() {
+        val expectedSecs = listOf(5, 10, 15, 30, 60, 120, 300, 0)
+        assertEquals(expectedSecs, ROTATION_INTERVAL_OPTIONS_SEC.map { it.first })
+        assertEquals("5s", formatRotationIntervalLabel(5))
+        assertEquals("1m", formatRotationIntervalLabel(60))
+        assertEquals("5m", formatRotationIntervalLabel(300))
+        assertEquals("Unlimited", formatRotationIntervalLabel(0))
+
+        assertEquals("00:00:00", formatDurationHms(0L))
+        assertEquals("01:01:05", formatDurationHms(3665L))
     }
 
     @Test
