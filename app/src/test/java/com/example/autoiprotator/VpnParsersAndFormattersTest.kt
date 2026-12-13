@@ -93,6 +93,10 @@ class VpnParsersAndFormattersTest {
         val result = WireGuardConfigParser.parse(sampleConf)
         assertTrue(result.isSuccess)
         val parsed = result.getOrThrow()
+        assertEquals(clientKp.privateKey.toBase64(), parsed.privateKey)
+        assertEquals(peerKp.publicKey.toBase64(), parsed.serverPublicKey)
+        assertEquals("10.66.66.2/32", parsed.clientAddress)
+        assertEquals("1.1.1.1", parsed.dns)
         assertEquals("203.0.113.5:51820", parsed.endpoint)
         assertEquals(25L, parsed.persistentKeepalive)
 
@@ -102,7 +106,8 @@ class VpnParsersAndFormattersTest {
             endpoint = parsed.endpoint,
             serverPublicKey = parsed.serverPublicKey,
             clientAddress = parsed.clientAddress,
-            clientPrivateKey = parsed.clientPrivateKey,
+            clientPrivateKey = parsed.privateKey,
+            dns = parsed.dns,
             allowedIps = "0.0.0.0/0",
             source = ServerSource.MANUAL.wireValue
         )
