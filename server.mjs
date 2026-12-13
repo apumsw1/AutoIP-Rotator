@@ -588,16 +588,6 @@ function renderHtml(initialProfiles) {
       color: #ffd3dc;
     }
 
-    .honest-banner {
-      font-size: 11.5px;
-      line-height: 1.45;
-      text-align: center;
-      color: var(--muted);
-      padding: 0 8px;
-    }
-
-    .honest-banner strong { color: var(--text); }
-
     /* Telemetry 4-Column Bar */
     .telemetry-grid {
       display: grid;
@@ -910,9 +900,6 @@ function renderHtml(initialProfiles) {
           <span class="dome-label" id="domeLabel">CONNECT</span>
           <span class="dome-sub" id="domeSub">PROBE &amp; VERIFY</span>
         </button>
-      </div>
-      <div class="honest-banner" id="honestBanner">
-        Web preview runs live TCP reachability &amp; DNS/IP checks. Install the native Android APK (<strong>./gradlew assembleDebug</strong> or GitHub Actions <strong>AutoIP-Rotator-Debug-APK</strong>) for kernel <strong>VpnService</strong> tunneling.
       </div>
 
       <!-- 4-COLUMN TELEMETRY BAR -->
